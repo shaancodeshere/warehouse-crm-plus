@@ -19,23 +19,28 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { SKU_CATALOGUE } from './catalogue';
+import { getStackFootprint, SKU_CATALOGUE, SKU_MAP } from './catalogue';
 import { DEMO_STACKS } from './demo-data';
-import { STOCKABLE_ZONES, TOTAL_STOCKABLE_SQ_FT } from './facility';
+import {
+  findContainingZone,
+  STOCKABLE_ZONES,
+  TOTAL_STOCKABLE_SQ_FT,
+} from './facility';
 import { getFirebaseServices } from './firebase';
-import type {
-  ActorContext,
-  ApprovalRequest,
-  AuditLogEntry,
-  DamagedPieceRecord,
-  DamageReason,
-  LoadLineItem,
-  OutboundDelivery,
-  ReceivedLoad,
-  StackSnapshot,
-  UserProfile,
-  UserRole,
-  WarehouseStack,
+import {
+  ROLE_LABELS,
+  type ActorContext,
+  type ApprovalRequest,
+  type AuditLogEntry,
+  type DamagedPieceRecord,
+  type DamageReason,
+  type LoadLineItem,
+  type OutboundDelivery,
+  type ReceivedLoad,
+  type StackSnapshot,
+  type UserProfile,
+  type UserRole,
+  type WarehouseStack,
 } from './types';
 
 let seedInFlight: Promise<void> | null = null;
@@ -55,15 +60,16 @@ export function formatActorAttribution(actor: ActorContext): {
   isDirectSeniorAuthority: boolean;
 } {
   if (actor.onBehalfOf) {
+    const actualRoleLabel = ROLE_LABELS[actor.profile.role];
     return {
-      actorName: `${actor.onBehalfOf.name} (by Senior Mgr ${actor.profile.name})`,
+      actorName: `${actor.onBehalfOf.name} (via ${actualRoleLabel} ${actor.profile.name})`,
       actorUid: actor.onBehalfOf.uid,
       actorRole: actor.onBehalfOf.role,
       performedBySeniorUid: actor.profile.uid,
       performedBySeniorName: actor.profile.name,
       onBehalfOfUid: actor.onBehalfOf.uid,
       onBehalfOfName: actor.onBehalfOf.name,
-      isDirectSeniorAuthority: false,
+      isDirectSeniorAuthority: actor.onBehalfOf.role === 'senior_manager',
     };
   }
   return {
@@ -81,11 +87,27 @@ export function formatActorAttribution(actor: ActorContext): {
 export function toStackSnapshot(
   stack: WarehouseStack | StackSnapshot
 ): StackSnapshot {
+  const skuDef = SKU_MAP[stack.sku];
+  const computedZone =
+    stack.zoneId ??
+    (skuDef
+      ? (() => {
+          const { widthIn, depthIn } = getStackFootprint(
+            skuDef,
+            stack.casesAcross,
+            stack.casesDeep,
+            stack.rotated
+          );
+          return findContainingZone(stack.xIn, stack.yIn, widthIn, depthIn);
+        })()
+      : null);
+
   return {
     id: stack.id,
     sku: stack.sku,
     xIn: stack.xIn,
     yIn: stack.yIn,
+    zoneId: computedZone,
     casesAcross: stack.casesAcross,
     casesDeep: stack.casesDeep,
     layers: stack.layers,
@@ -392,14 +414,17 @@ export async function submitAddStack(
       updatedAt: nowIso,
       updatedBy: attr.actorName,
       approvedAt: nowIso,
-      approvedBy: actor.profile.name,
+      approvedBy: attr.actorName,
     } satisfies WarehouseStack);
 
     batch.set(doc(collection(db, 'audit_logs')), {
       event_type: 'stack_approved',
       summary: `Senior Manager added & authorised ${newStack.id} (${newStack.sku}, ${newStack.totalCases} cases)`,
-      actor_name: actor.profile.name,
+      actor_name: attr.actorName,
       actor_role: 'senior_manager',
+      performed_by_actual_name: actor.profile.name,
+      performed_by_senior_name: attr.performedBySeniorName,
+      on_behalf_of_name: attr.onBehalfOfName,
       stack_id: newStack.id,
       load_id: newStack.loadId ?? null,
       timestamp: nowIso,
@@ -470,10 +495,23 @@ export async function submitMoveStack(
   const nowIso = new Date().toISOString();
   const attr = formatActorAttribution(actor);
   const beforeSnap = toStackSnapshot(existing);
+  const skuDef = SKU_MAP[existing.sku];
+  const nextZoneId = skuDef
+    ? (() => {
+        const { widthIn, depthIn } = getStackFootprint(
+          skuDef,
+          existing.casesAcross,
+          existing.casesDeep,
+          rotated
+        );
+        return findContainingZone(xIn, yIn, widthIn, depthIn);
+      })()
+    : beforeSnap.zoneId ?? null;
   const afterSnap: StackSnapshot = {
     ...beforeSnap,
     xIn,
     yIn,
+    zoneId: nextZoneId,
     rotated,
   };
   const preservedApproved =
@@ -494,14 +532,17 @@ export async function submitMoveStack(
       updatedAt: nowIso,
       updatedBy: attr.actorName,
       approvedAt: nowIso,
-      approvedBy: actor.profile.name,
+      approvedBy: attr.actorName,
     } satisfies WarehouseStack);
 
     batch.set(doc(collection(db, 'audit_logs')), {
       event_type: 'stack_approved',
       summary: `Senior Manager moved & authorised ${existing.id} (${existing.sku}) to (${xIn}", ${yIn}")`,
-      actor_name: actor.profile.name,
+      actor_name: attr.actorName,
       actor_role: 'senior_manager',
+      performed_by_actual_name: actor.profile.name,
+      performed_by_senior_name: attr.performedBySeniorName,
+      on_behalf_of_name: attr.onBehalfOfName,
       stack_id: existing.id,
       timestamp: nowIso,
     } satisfies Omit<AuditLogEntry, 'id'>);
@@ -589,15 +630,18 @@ export async function submitDispatchStack(
         updatedAt: nowIso,
         updatedBy: attr.actorName,
         approvedAt: nowIso,
-        approvedBy: actor.profile.name,
+        approvedBy: attr.actorName,
       } satisfies WarehouseStack);
     }
 
     batch.set(doc(collection(db, 'audit_logs')), {
       event_type: 'stack_approved',
       summary: `Senior Manager deducted ${casesToDispatch} cases from ${existing.id} (${existing.sku})${suffix}`,
-      actor_name: actor.profile.name,
+      actor_name: attr.actorName,
       actor_role: 'senior_manager',
+      performed_by_actual_name: actor.profile.name,
+      performed_by_senior_name: attr.performedBySeniorName,
+      on_behalf_of_name: attr.onBehalfOfName,
       stack_id: existing.id,
       timestamp: nowIso,
     } satisfies Omit<AuditLogEntry, 'id'>);
@@ -668,8 +712,11 @@ export async function submitDeleteStack(
     batch.set(doc(collection(db, 'audit_logs')), {
       event_type: 'stack_approved',
       summary: `Senior Manager removed stack ${existing.id} (${existing.sku})`,
-      actor_name: actor.profile.name,
+      actor_name: attr.actorName,
       actor_role: 'senior_manager',
+      performed_by_actual_name: actor.profile.name,
+      performed_by_senior_name: attr.performedBySeniorName,
+      on_behalf_of_name: attr.onBehalfOfName,
       stack_id: existing.id,
       timestamp: nowIso,
     } satisfies Omit<AuditLogEntry, 'id'>);
@@ -905,10 +952,11 @@ export async function logOutboundDelivery(
 
 export async function logDamagedPieces(
   input: {
-    sourceStack: WarehouseStack;
+    loadId: string;
+    poNumber: string;
+    supplier: string;
+    sku: string;
     damagedPieces: number;
-    casesDeducted: number;
-    bottlesPerCase: number;
     reason: DamageReason;
     notes: string;
     reportedDate: string;
@@ -920,11 +968,11 @@ export async function logDamagedPieces(
   const attr = formatActorAttribution(actor);
 
   await addDoc(collection(db, 'damaged_pieces'), {
-    sourcePileId: input.sourceStack.id,
-    sku: input.sourceStack.sku,
+    loadId: input.loadId,
+    poNumber: input.poNumber,
+    supplier: input.supplier,
+    sku: input.sku,
     damagedPieces: input.damagedPieces,
-    casesDeducted: input.casesDeducted,
-    bottlesPerCase: input.bottlesPerCase,
     reason: input.reason,
     notes: input.notes.trim(),
     reportedBy: attr.actorName,
@@ -937,23 +985,136 @@ export async function logDamagedPieces(
 
   await addDoc(collection(db, 'audit_logs'), {
     event_type: 'damaged_pieces',
-    summary: `Damaged quarantine: ${input.damagedPieces} pcs (${input.casesDeducted}c deducted) of ${input.sourceStack.sku} from ${input.sourceStack.id} [${input.reason}]`,
+    summary: `Damaged quarantine: ${input.damagedPieces} pcs of ${input.sku} (Load PO ${input.poNumber}) [${input.reason}]`,
     actor_name: attr.actorName,
     actor_role: attr.actorRole,
     performed_by_senior_name: attr.performedBySeniorName,
     on_behalf_of_name: attr.onBehalfOfName,
-    stack_id: input.sourceStack.id,
+    load_id: input.loadId,
     timestamp: nowIso,
   } satisfies Omit<AuditLogEntry, 'id'>);
+}
 
-  if (input.casesDeducted > 0) {
-    await submitDispatchStack(
-      input.sourceStack,
-      input.casesDeducted,
-      actor,
-      `Damaged quarantine: ${input.damagedPieces} pcs`
-    );
+export async function logEasySwitchEvent(
+  actualUser: UserProfile,
+  targetStaff: UserProfile,
+  action: 'enter' | 'exit'
+): Promise<void> {
+  const { db } = getFirebaseServices();
+  const nowIso = new Date().toISOString();
+  await addDoc(collection(db, 'audit_logs'), {
+    event_type: 'easy_switch',
+    summary:
+      action === 'enter'
+        ? `Easy Switch: ${actualUser.name} (${ROLE_LABELS[actualUser.role]}) switched into ${targetStaff.name} (${ROLE_LABELS[targetStaff.role]})`
+        : `Easy Switch Exit: ${actualUser.name} exited ${targetStaff.name} (${ROLE_LABELS[targetStaff.role]}) session`,
+    actor_name: actualUser.name,
+    actor_role: actualUser.role,
+    performed_by_actual_name: actualUser.name,
+    on_behalf_of_name: targetStaff.name,
+    timestamp: nowIso,
+  } satisfies Omit<AuditLogEntry, 'id'>);
+}
+
+export async function submitResizeStack(
+  existing: WarehouseStack,
+  nextDims: {
+    casesAcross: number;
+    casesDeep: number;
+    layers: number;
+    totalCases: number;
+  },
+  actor: ActorContext
+): Promise<void> {
+  const { db } = getFirebaseServices();
+  const nowIso = new Date().toISOString();
+  const attr = formatActorAttribution(actor);
+  const beforeSnap = toStackSnapshot(existing);
+  const afterSnap: StackSnapshot = {
+    ...beforeSnap,
+    casesAcross: nextDims.casesAcross,
+    casesDeep: nextDims.casesDeep,
+    layers: nextDims.layers,
+    maxLayers: nextDims.layers,
+    totalCases: nextDims.totalCases,
+    currentCases: nextDims.totalCases,
+  };
+  const preservedApproved =
+    existing.approvedSnapshot !== undefined
+      ? existing.approvedSnapshot
+      : existing.status === 'pending'
+        ? null
+        : beforeSnap;
+
+  const batch = writeBatch(db);
+
+  if (attr.isDirectSeniorAuthority) {
+    batch.set(doc(db, 'stacks', existing.id), {
+      ...afterSnap,
+      status: 'approved',
+      pendingAction: null,
+      approvedSnapshot: afterSnap,
+      updatedAt: nowIso,
+      updatedBy: attr.actorName,
+      approvedAt: nowIso,
+      approvedBy: attr.actorName,
+    } satisfies WarehouseStack);
+
+    batch.set(doc(collection(db, 'audit_logs')), {
+      event_type: 'stack_approved',
+      summary: `Resized & authorised ${existing.id} (${existing.sku}): ${beforeSnap.casesAcross}×${beforeSnap.casesDeep}×${beforeSnap.layers}L (${beforeSnap.totalCases}c) → ${nextDims.casesAcross}×${nextDims.casesDeep}×${nextDims.layers}L (${nextDims.totalCases}c)`,
+      actor_name: attr.actorName,
+      actor_role: 'senior_manager',
+      performed_by_actual_name: actor.profile.name,
+      performed_by_senior_name: attr.performedBySeniorName,
+      on_behalf_of_name: attr.onBehalfOfName,
+      stack_id: existing.id,
+      timestamp: nowIso,
+    } satisfies Omit<AuditLogEntry, 'id'>);
+  } else {
+    batch.set(doc(db, 'stacks', existing.id), {
+      ...afterSnap,
+      status: 'pending',
+      pendingAction: 'resize',
+      approvedSnapshot: preservedApproved,
+      updatedAt: nowIso,
+      updatedBy: attr.actorName,
+      approvedAt: existing.approvedAt ?? '',
+      approvedBy: existing.approvedBy ?? '',
+    } satisfies WarehouseStack);
+
+    batch.set(doc(collection(db, 'approval_requests')), {
+      stack_id: existing.id,
+      action_type: 'resize',
+      before_snapshot: beforeSnap,
+      after_snapshot: afterSnap,
+      submitted_by: attr.actorName,
+      submitted_by_uid: attr.actorUid,
+      performed_by_senior_uid: attr.performedBySeniorUid,
+      performed_by_senior_name: attr.performedBySeniorName,
+      on_behalf_of_uid: attr.onBehalfOfUid,
+      on_behalf_of_name: attr.onBehalfOfName,
+      submitted_at: nowIso,
+      status: 'pending',
+      reviewed_by: null,
+      reviewed_at: null,
+      rejection_reason: null,
+    } satisfies Omit<ApprovalRequest, 'id'>);
+
+    batch.set(doc(collection(db, 'audit_logs')), {
+      event_type: 'stack_pending',
+      summary: `Resized ${existing.id} (${existing.sku}): ${beforeSnap.casesAcross}×${beforeSnap.casesDeep}×${beforeSnap.layers}L → ${nextDims.casesAcross}×${nextDims.casesDeep}×${nextDims.layers}L (${nextDims.totalCases}c) — pending approval`,
+      actor_name: attr.actorName,
+      actor_role: attr.actorRole,
+      performed_by_actual_name: actor.profile.name,
+      performed_by_senior_name: attr.performedBySeniorName,
+      on_behalf_of_name: attr.onBehalfOfName,
+      stack_id: existing.id,
+      timestamp: nowIso,
+    } satisfies Omit<AuditLogEntry, 'id'>);
   }
+
+  await batch.commit();
 }
 
 export async function resetFirestoreToDemoStacks(

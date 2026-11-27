@@ -2,14 +2,24 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import {
+  AlertTriangle,
+  Boxes,
+  Filter,
+  Layers,
+  LayoutGrid,
+  MapPin,
+} from 'lucide-react';
 import { AddStackPanel } from '@/components/AddStackPanel';
 import { ApprovalQueuePanel } from '@/components/ApprovalQueuePanel';
 import { AuthScreen } from '@/components/AuthScreen';
 import { DamagedPiecesPage } from '@/components/DamagedPiecesPage';
+import { DashboardPage } from '@/components/DashboardPage';
 import {
   EasySwitchModals,
   RegisterStaffModal,
 } from '@/components/EasySwitchModals';
+import { FloorMapSideView } from '@/components/FloorMapSideView';
 import { InboundOutboundPage } from '@/components/InboundOutboundPage';
 import { InventoryLedger } from '@/components/InventoryLedger';
 import { RoleInsightsBar } from '@/components/RoleInsightsBar';
@@ -17,9 +27,16 @@ import { Sidebar } from '@/components/Sidebar';
 import { StackInspectorPanel } from '@/components/StackInspectorPanel';
 import { TopBar } from '@/components/TopBar';
 import { WarehouseFloorSvg } from '@/components/WarehouseFloorSvg';
-import { getStackFootprint, SKU_CATALOGUE, SKU_MAP } from '@/lib/catalogue';
+import {
+  BRANDS,
+  getEffectiveStackGrid,
+  getStackFootprint,
+  SKU_CATALOGUE,
+  SKU_MAP,
+} from '@/lib/catalogue';
 import { addDaysPlainDate, getTodayPlainDate } from '@/lib/dates';
 import {
+  STOCKABLE_ZONES,
   suggestOpenSpot,
   TOTAL_STOCKABLE_SQ_FT,
   validateStackPlacement,
@@ -37,6 +54,7 @@ import {
   generateAccessCode,
   getUserProfile,
   logDamagedPieces,
+  logEasySwitchEvent,
   logOutboundDelivery,
   logReceivedLoad,
   rejectApprovalRequest,
@@ -46,6 +64,7 @@ import {
   submitDeleteStack,
   submitDispatchStack,
   submitMoveStack,
+  submitResizeStack,
   updateUserPresence,
 } from '@/lib/firestore-service';
 import type {
@@ -55,15 +74,19 @@ import type {
   BrandName,
   DamagedPieceRecord,
   DamageReason,
+  FloorMapViewMode,
   GhostPlacement,
+  InboundOutboundTab,
   LoadLineItem,
   NavPageId,
   OutboundDelivery,
   ReceivedLoad,
+  ResizePreview,
   StackComputed,
   UserProfile,
   UserRole,
   WarehouseStack,
+  ZoneDef,
 } from '@/lib/types';
 
 function suggestGridForTotalCases(totalCases: number): {
@@ -112,6 +135,9 @@ export default function WarehousePlatformPage() {
 
   // Navigation & Sidebar
   const [activePage, setActivePage] = useState<NavPageId>('dashboard');
+  const [floorViewMode, setFloorViewMode] = useState<FloorMapViewMode>('top');
+  const [inboundOutboundTab, setInboundOutboundTab] =
+    useState<InboundOutboundTab>('dock');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -127,13 +153,53 @@ export default function WarehousePlatformPage() {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [seedingStatus, setSeedingStatus] = useState<string | null>(null);
 
-  // Dashboard interactive states
+  // Dashboard & Floor Map interactive states
   const [selectedStackId, setSelectedStackId] = useState<string | null>(null);
+  const [sideHoverStackId, setSideHoverStackId] = useState<string | null>(null);
   const [highlightedStackId, setHighlightedStackId] = useState<string | null>(null);
   const [ghost, setGhost] = useState<GhostPlacement | null>(null);
+  const [resizeDraft, setResizeDraft] = useState<{
+    stackId: string;
+    casesAcross: number;
+    casesDeep: number;
+    layers: number;
+  } | null>(null);
   const [showApprovalDrawer, setShowApprovalDrawer] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [brandFilter, setBrandFilter] = useState<BrandName | 'All'>('All');
+  const [zoneFilter, setZoneFilter] = useState<ZoneDef['id'] | 'All'>('All');
+  const [skuPrices, setSkuPrices] = useState<Record<string, number>>(() => {
+    const defaults: Record<string, number> = {};
+    for (const s of SKU_CATALOGUE) defaults[s.sku] = s.unitPriceINR;
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = window.localStorage.getItem('warehouse-sku-prices-inr-v1');
+        if (raw) {
+          return { ...defaults, ...(JSON.parse(raw) as Record<string, number>) };
+        }
+      } catch {
+        // Ignore malformed localStorage cache
+      }
+    }
+    return defaults;
+  });
+
+  const handleUpdateSkuPrice = (sku: string, priceINR: number) => {
+    setSkuPrices((prev) => {
+      const next = { ...prev, [sku]: priceINR };
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(
+            'warehouse-sku-prices-inr-v1',
+            JSON.stringify(next)
+          );
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+      return next;
+    });
+  };
 
   // Firebase Auth listener + initial presence + 4-digit access code
   useEffect(() => {
@@ -275,9 +341,13 @@ export default function WarehousePlatformPage() {
     };
   }, [actualUser, effectiveRole, impersonatedStaff]);
 
-  // Enforce Billing Manager page restriction if impersonated while on Damaged Pieces
+  // Strict 4-tier role page locking:
+  // - Floor Manager lands on Floor Map & cannot view Executive Financials Dashboard
+  // - Billing Manager cannot view Damaged Pieces quarantine page
   const resolvedPage: NavPageId =
-    effectiveRole === 'billing_manager' && activePage === 'damaged_pieces'
+    effectiveRole === 'floor_manager' && activePage === 'dashboard'
+      ? 'floor_map'
+      : effectiveRole === 'billing_manager' && activePage === 'damaged_pieces'
       ? 'dashboard'
       : activePage;
 
@@ -306,6 +376,8 @@ export default function WarehousePlatformPage() {
     return stacks;
   }, [stacks, effectiveRole]);
 
+  const allComputedStacks = useMemo(() => computeStacksFifo(stacks), [stacks]);
+
   const computedStacks = useMemo(
     () => computeStacksFifo(visibleFloorStacks),
     [visibleFloorStacks]
@@ -315,26 +387,27 @@ export default function WarehousePlatformPage() {
     [computedStacks]
   );
 
-  // Filter matching stack IDs
+  // Filter matching stack IDs across search, brand, and zone filters
   const matchedStackIds = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q && brandFilter === 'All') return null;
+    if (!q && brandFilter === 'All' && zoneFilter === 'All') return null;
 
     const matched = new Set<string>();
     for (const s of computedStacks) {
       const skuDef = SKU_MAP[s.sku];
       const matchesBrand = brandFilter === 'All' || skuDef?.brand === brandFilter;
+      const matchesZone = zoneFilter === 'All' || s.zoneId === zoneFilter;
       const matchesQuery =
         !q ||
         s.sku.toLowerCase().includes(q) ||
         s.id.toLowerCase().includes(q) ||
         (skuDef?.brand.toLowerCase().includes(q) ?? false);
-      if (matchesBrand && matchesQuery) {
+      if (matchesBrand && matchesZone && matchesQuery) {
         matched.add(s.id);
       }
     }
     return matched;
-  }, [computedStacks, searchQuery, brandFilter]);
+  }, [computedStacks, searchQuery, brandFilter, zoneFilter]);
 
   const matchingMoveFirstId = useMemo(() => {
     if (!matchedStackIds) return null;
@@ -344,9 +417,15 @@ export default function WarehousePlatformPage() {
     return hit?.id ?? null;
   }, [computedStacks, matchedStackIds]);
 
+  const effectiveInspectorStackId =
+    selectedStackId ??
+    (resolvedPage === 'floor_map' && floorViewMode === 'side'
+      ? sideHoverStackId
+      : null);
+
   const selectedStack = useMemo(
-    () => computedStacks.find((s) => s.id === selectedStackId) ?? null,
-    [computedStacks, selectedStackId]
+    () => computedStacks.find((s) => s.id === effectiveInspectorStackId) ?? null,
+    [computedStacks, effectiveInspectorStackId]
   );
 
   const moveFirstForSelectedSku = useMemo(() => {
@@ -379,6 +458,51 @@ export default function WarehousePlatformPage() {
       0
     );
   }, [ghost, stacks]);
+
+  // Real-time resize preview for existing stack in StackInspectorPanel
+  const resizePreview: ResizePreview | null = useMemo(() => {
+    if (!canModifyFloor || ghost || !selectedStack || !resizeDraft) return null;
+    if (resizeDraft.stackId !== selectedStack.id) return null;
+    const changed =
+      resizeDraft.casesAcross !== selectedStack.casesAcross ||
+      resizeDraft.casesDeep !== selectedStack.casesDeep ||
+      resizeDraft.layers !== selectedStack.layers;
+    if (!changed) return null;
+
+    const skuDef = SKU_MAP[selectedStack.sku];
+    const { widthIn, depthIn } = skuDef
+      ? getEffectiveStackGrid(
+          skuDef,
+          resizeDraft.casesAcross,
+          resizeDraft.casesDeep,
+          selectedStack.rotated
+        )
+      : { widthIn: selectedStack.widthIn, depthIn: selectedStack.depthIn };
+
+    const validation = validateStackPlacement(
+      selectedStack.xIn,
+      selectedStack.yIn,
+      widthIn,
+      depthIn,
+      stacks,
+      selectedStack.id,
+      0
+    );
+
+    return {
+      stackId: selectedStack.id,
+      casesAcross: resizeDraft.casesAcross,
+      casesDeep: resizeDraft.casesDeep,
+      layers: resizeDraft.layers,
+      totalCases:
+        resizeDraft.casesAcross * resizeDraft.casesDeep * resizeDraft.layers,
+      widthIn,
+      depthIn,
+      valid: validation.valid,
+      zoneId: validation.zoneId,
+      reason: validation.reason,
+    };
+  }, [canModifyFloor, ghost, selectedStack, resizeDraft, stacks]);
 
   // 3 Live Top-Bar Counters
   const lastUpdatedAt = useMemo(() => {
@@ -438,7 +562,8 @@ export default function WarehousePlatformPage() {
     loadLineIndex: number;
   }) => {
     if (!canModifyFloor) return;
-    setActivePage('dashboard');
+    setActivePage('floor_map');
+    setFloorViewMode('top');
     setSelectedStackId(null);
     setShowApprovalDrawer(false);
     const chosenSku =
@@ -663,6 +788,28 @@ export default function WarehousePlatformPage() {
     }
   };
 
+  const handleResizeStack = async (
+    stackId: string,
+    nextDims: {
+      casesAcross: number;
+      casesDeep: number;
+      layers: number;
+      totalCases: number;
+    }
+  ) => {
+    if (!actorContext || !canModifyFloor) return;
+    const target = stacks.find((s) => s.id === stackId);
+    if (!target) return;
+    try {
+      await submitResizeStack(target, nextDims, actorContext);
+      setResizeDraft(null);
+    } catch (err) {
+      setSyncError(
+        err instanceof Error ? err.message : 'Failed to resize stack dimensions'
+      );
+    }
+  };
+
   const handleDeleteStack = async (stackId: string) => {
     if (!actorContext || !canModifyFloor) return;
     const target = stacks.find((s) => s.id === stackId);
@@ -719,10 +866,11 @@ export default function WarehousePlatformPage() {
   };
 
   const handleSubmitDamaged = async (input: {
-    sourceStack: StackComputed;
+    loadId: string;
+    poNumber: string;
+    supplier: string;
+    sku: string;
     damagedPieces: number;
-    casesDeducted: number;
-    bottlesPerCase: number;
     reason: DamageReason;
     notes: string;
     reportedDate: string;
@@ -835,8 +983,8 @@ export default function WarehousePlatformPage() {
     ? formatActorAttribution(actorContext).actorName
     : actualUser.name;
 
-  const showDashboardSideInspector =
-    resolvedPage === 'dashboard' &&
+  const showFloorMapSideInspector =
+    resolvedPage === 'floor_map' &&
     ((ghost !== null && ghost.mode === 'add' && ghostValidation !== null) ||
       (selectedStack !== null && ghost === null) ||
       (showApprovalDrawer &&
@@ -844,15 +992,38 @@ export default function WarehousePlatformPage() {
         ghost === null &&
         selectedStack === null));
 
+  const moveFirstAlertsCount = computedStacks.filter((s) => s.moveFirst).length;
+  const nearExpiryCount = computedStacks.filter((s) => {
+    const today = new Date();
+    const exp = new Date(`${s.expiryDate}T00:00:00`);
+    return (exp.getTime() - today.getTime()) / (1000 * 60 * 60 * 24) <= 30;
+  }).length;
+
   return (
-    <div className="min-h-dvh flex bg-slate-100">
+    <div
+      className={`min-h-dvh flex transition-colors ${
+        resolvedPage === 'inbound_outbound' ? 'bg-[#121012]' : 'bg-[#F3F4F6]'
+      }`}
+    >
       <Sidebar
         activePage={resolvedPage}
+        floorViewMode={floorViewMode}
+        inboundOutboundTab={inboundOutboundTab}
         onSelectPage={(page) => {
           setActivePage(page);
           setSelectedStackId(null);
+          setSideHoverStackId(null);
           setHighlightedStackId(null);
           setShowApprovalDrawer(false);
+        }}
+        onSelectFloorView={(mode) => {
+          setActivePage('floor_map');
+          setFloorViewMode(mode);
+          setSideHoverStackId(null);
+        }}
+        onSelectInboundTab={(tab) => {
+          setActivePage('inbound_outbound');
+          setInboundOutboundTab(tab);
         }}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
@@ -862,6 +1033,7 @@ export default function WarehousePlatformPage() {
         actualUser={actualUser}
         impersonatedStaff={impersonatedStaff}
         pendingApprovalCount={pendingApprovalCount}
+        floorCoveragePct={summary.coveragePct}
         onSignOut={handleSignOut}
         onOpenRegisterStaff={() => setRegisterStaffOpen(true)}
       />
@@ -875,11 +1047,14 @@ export default function WarehousePlatformPage() {
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           onOpenEasySwitch={() => setEasySwitchStep('select_staff')}
           onExitEasySwitch={() => {
+            if (actualUser && impersonatedStaff) {
+              logEasySwitchEvent(actualUser, impersonatedStaff, 'exit').catch(() => {});
+            }
             setImpersonatedStaff(null);
             setGhost(null);
             setSelectedStackId(null);
+            setSideHoverStackId(null);
           }}
-          summary={summary}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           brandFilter={brandFilter}
@@ -890,7 +1065,8 @@ export default function WarehousePlatformPage() {
           onAddStackClick={() => handleStartAddStack()}
           onOpenApprovalsClick={() => {
             if (effectiveRole !== 'senior_manager') return;
-            setActivePage('dashboard');
+            setActivePage('floor_map');
+            setFloorViewMode('top');
             setGhost(null);
             setSelectedStackId(null);
             setShowApprovalDrawer((v) => !v);
@@ -903,7 +1079,7 @@ export default function WarehousePlatformPage() {
           pendingApprovalCount={pendingApprovalCount}
         />
 
-        <main className="mx-auto w-full max-w-[1600px] flex-1 px-3 py-3 sm:px-5 space-y-3">
+        <main className="mx-auto w-full max-w-[1600px] flex-1 px-3 py-4 sm:px-6 space-y-4">
           {(syncError || seedingStatus) && (
             <div
               className={`rounded-xl border px-3.5 py-2 text-xs font-medium ${
@@ -916,7 +1092,37 @@ export default function WarehousePlatformPage() {
             </div>
           )}
 
+          {/* PAGE 1: Executive Bird's-Eye Dashboard */}
           {resolvedPage === 'dashboard' && (
+            <DashboardPage
+              effectiveRole={effectiveRole}
+              allStacks={allComputedStacks}
+              visibleStacks={computedStacks}
+              summary={summary}
+              loads={loads}
+              deliveries={deliveries}
+              damagedRecords={damagedRecords}
+              pendingApprovalCount={pendingApprovalCount}
+              skuPrices={skuPrices}
+              onUpdateSkuPrice={handleUpdateSkuPrice}
+              onOpenFloorMap={(zFilter = 'All') => {
+                setZoneFilter(zFilter);
+                setFloorViewMode('top');
+                setActivePage('floor_map');
+              }}
+              onOpenApprovals={() => {
+                if (effectiveRole !== 'senior_manager') return;
+                setActivePage('floor_map');
+                setFloorViewMode('top');
+                setGhost(null);
+                setSelectedStackId(null);
+                setShowApprovalDrawer(true);
+              }}
+            />
+          )}
+
+          {/* PAGE 2: Floor Map (Top View + Side View) */}
+          {resolvedPage === 'floor_map' && (
             <>
               <RoleInsightsBar
                 role={effectiveRole}
@@ -937,32 +1143,163 @@ export default function WarehousePlatformPage() {
                 onOpenInboundOutbound={() => setActivePage('inbound_outbound')}
               />
 
-              <div
-                className={`grid gap-3 items-start ${
-                  showDashboardSideInspector
-                    ? 'grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px]'
-                    : 'grid-cols-1'
-                }`}
-              >
-                <div className="min-w-0 space-y-3">
-                  <WarehouseFloorSvg
-                    stacks={computedStacks}
-                    selectedStackId={selectedStackId ?? highlightedStackId}
-                    matchedStackIds={matchedStackIds}
-                    ghost={canModifyFloor ? ghost : null}
-                    ghostValidation={canModifyFloor ? ghostValidation : null}
-                    onSelectStack={(id) => {
-                      if (ghost) return;
-                      setHighlightedStackId(null);
-                      setShowApprovalDrawer(false);
-                      setSelectedStackId((curr) => (curr === id ? null : id));
-                    }}
-                    onMoveGhost={handleMoveGhost}
-                    onRotateGhost={handleRotateGhost}
-                    onResuggestGhost={handleResuggestGhost}
-                    onConfirmGhost={handleConfirmGhost}
-                    onCancelGhost={() => setGhost(null)}
-                  />
+              {/* Keep fixed 2-column layout on desktop so clicking a stack never resizes/zooms the floor map */}
+              <div className="grid gap-4 items-start grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px]">
+                <div className="min-w-0 space-y-4">
+                  {/* Frosted Glassmorphic Left Filter & Alert Overlay */}
+                  <div className="rounded-2xl backdrop-blur-md bg-white/80 border border-white shadow-md p-3.5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-display font-bold uppercase tracking-wider text-slate-500 mr-1">
+                        <Filter className="h-3.5 w-3.5 text-[#1A171A]" />
+                        Zone:
+                      </span>
+                      {(['All', ...STOCKABLE_ZONES.map((z) => z.id)] as const).map(
+                        (zId) => (
+                          <button
+                            key={zId}
+                            type="button"
+                            onClick={() => setZoneFilter(zId)}
+                            className={`rounded-xl px-2.5 py-1 text-xs font-display font-bold transition-colors ${
+                              zoneFilter === zId
+                                ? 'bg-[#1A171A] text-[#D9F93E]'
+                                : 'bg-[#F3F4F6] text-slate-600 hover:bg-slate-200'
+                            }`}
+                          >
+                            {zId === 'All' ? 'All Zones' : `Zone ${zId}`}
+                          </button>
+                        )
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-tabular">
+                      <span className="inline-flex items-center gap-1 rounded-xl bg-amber-50 border border-amber-200 px-2.5 py-1 font-display font-bold text-amber-800">
+                        <Boxes className="h-3 w-3" />
+                        {moveFirstAlertsCount} MOVE FIRST
+                      </span>
+                      {nearExpiryCount > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-xl bg-rose-50 border border-rose-200 px-2.5 py-1 font-display font-bold text-rose-700">
+                          <AlertTriangle className="h-3 w-3" />
+                          {nearExpiryCount} ≤30d expiry
+                        </span>
+                      )}
+                      {pendingApprovalCount > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-xl bg-[#D9F93E]/70 border border-[#1A171A]/20 px-2.5 py-1 font-display font-bold text-[#1A171A]">
+                          {pendingApprovalCount} pending queue
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Brand Quick Pills (when needed alongside Zone filters) */}
+                  <div className="flex flex-wrap items-center gap-1.5 px-1">
+                    <span className="text-[11px] font-display font-semibold text-slate-500 mr-1">
+                      Brand Overlay:
+                    </span>
+                    {(['All', ...BRANDS] as const).map((brand) => (
+                      <button
+                        key={brand}
+                        type="button"
+                        onClick={() => setBrandFilter(brand)}
+                        className={`rounded-lg px-2 py-0.5 text-[11px] font-display font-semibold transition-colors ${
+                          brandFilter === brand
+                            ? 'bg-[#D9F93E] text-[#1A171A] border border-[#1A171A]/20'
+                            : 'bg-white/70 text-slate-600 border border-slate-200 hover:bg-white'
+                        }`}
+                      >
+                        {brand}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Active Canvas: Top View OR Front/Rack Side View */}
+                  {floorViewMode === 'top' ? (
+                    <WarehouseFloorSvg
+                      stacks={computedStacks}
+                      selectedStackId={selectedStackId ?? highlightedStackId}
+                      matchedStackIds={matchedStackIds}
+                      canModifyFloor={canModifyFloor}
+                      ghost={canModifyFloor ? ghost : null}
+                      ghostValidation={canModifyFloor ? ghostValidation : null}
+                      resizePreview={resizePreview}
+                      onSelectStack={(id) => {
+                        if (ghost) return;
+                        setHighlightedStackId(null);
+                        setShowApprovalDrawer(false);
+                        setResizeDraft(null);
+                        setSelectedStackId((curr) => (curr === id ? null : id));
+                      }}
+                      onDoubleClickStack={(id) => {
+                        setResizeDraft(null);
+                        handleStartMoveStack(id);
+                      }}
+                      onMoveGhost={handleMoveGhost}
+                      onRotateGhost={handleRotateGhost}
+                      onResuggestGhost={handleResuggestGhost}
+                      onConfirmGhost={handleConfirmGhost}
+                      onCancelGhost={() => setGhost(null)}
+                    />
+                  ) : (
+                    <FloorMapSideView
+                      stacks={computedStacks}
+                      selectedStackId={selectedStackId ?? highlightedStackId}
+                      zoneFilter={zoneFilter}
+                      brandFilter={brandFilter}
+                      searchQuery={searchQuery}
+                      canModifyFloor={canModifyFloor}
+                      onHoverStack={(st) => setSideHoverStackId(st?.id ?? null)}
+                      onSelectStack={(id) => {
+                        setHighlightedStackId(null);
+                        setShowApprovalDrawer(false);
+                        setResizeDraft(null);
+                        setSelectedStackId((curr) => (curr === id ? null : id));
+                      }}
+                      onAddStackInZone={() => handleStartAddStack()}
+                    />
+                  )}
+
+                  {/* Floating Below-Canvas Switcher Bar: Top View | Side View */}
+                  <div className="flex items-center justify-center">
+                    <div
+                      className="inline-flex items-center gap-1 rounded-2xl backdrop-blur-md bg-white/85 border border-white shadow-lg p-1.5"
+                      role="tablist"
+                      aria-label="Floor Map View Perspective"
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={floorViewMode === 'top'}
+                        onClick={() => {
+                          setSideHoverStackId(null);
+                          setFloorViewMode('top');
+                        }}
+                        className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-display font-bold transition-all ${
+                          floorViewMode === 'top'
+                            ? 'bg-[#1A171A] text-[#D9F93E] shadow-xs'
+                            : 'text-slate-600 hover:bg-slate-100 hover:text-[#1A171A]'
+                        }`}
+                      >
+                        <LayoutGrid className="h-3.5 w-3.5" />
+                        Top View (2D Plan)
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={floorViewMode === 'side'}
+                        onClick={() => {
+                          setGhost(null);
+                          setFloorViewMode('side');
+                        }}
+                        className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-display font-bold transition-all ${
+                          floorViewMode === 'side'
+                            ? 'bg-[#1A171A] text-[#D9F93E] shadow-xs'
+                            : 'text-slate-600 hover:bg-slate-100 hover:text-[#1A171A]'
+                        }`}
+                      >
+                        <Layers className="h-3.5 w-3.5" />
+                        Side View (Rack Tiers)
+                      </button>
+                    </div>
+                  </div>
 
                   <InventoryLedger
                     stacks={computedStacks}
@@ -971,6 +1308,7 @@ export default function WarehousePlatformPage() {
                     onSelectStack={(id) => {
                       setGhost(null);
                       setShowApprovalDrawer(false);
+                      setResizeDraft(null);
                       setSelectedStackId(id);
                     }}
                   />
@@ -993,15 +1331,52 @@ export default function WarehousePlatformPage() {
 
                 {selectedStack && !ghost && (
                   <StackInspectorPanel
-                    key={`${selectedStack.id}-${selectedStack.totalCases}-${selectedStack.status ?? 'approved'}-${canModifyFloor}`}
+                    key={`${selectedStack.id}-${selectedStack.casesAcross}-${selectedStack.casesDeep}-${selectedStack.layers}-${selectedStack.totalCases}-${selectedStack.status ?? 'approved'}-${canModifyFloor}`}
                     stack={selectedStack}
                     moveFirstForSku={moveFirstForSelectedSku}
                     canModifyFloor={canModifyFloor}
-                    onClose={() => setSelectedStackId(null)}
+                    draftDimensions={
+                      resizeDraft?.stackId === selectedStack.id
+                        ? {
+                            casesAcross: resizeDraft.casesAcross,
+                            casesDeep: resizeDraft.casesDeep,
+                            layers: resizeDraft.layers,
+                          }
+                        : null
+                    }
+                    resizePreview={resizePreview}
+                    onDraftDimensionsChange={(next) => {
+                      if (!next) {
+                        setResizeDraft(null);
+                      } else {
+                        setResizeDraft({
+                          stackId: selectedStack.id,
+                          casesAcross: next.casesAcross,
+                          casesDeep: next.casesDeep,
+                          layers: next.layers,
+                        });
+                      }
+                    }}
+                    onClose={() => {
+                      setResizeDraft(null);
+                      setSelectedStackId(null);
+                      setSideHoverStackId(null);
+                    }}
                     onDispatchCases={handleDispatchCases}
-                    onStartMove={handleStartMoveStack}
-                    onDeleteStack={handleDeleteStack}
-                    onJumpToStack={(id) => setSelectedStackId(id)}
+                    onResizeStack={handleResizeStack}
+                    onStartMove={(id) => {
+                      setResizeDraft(null);
+                      setFloorViewMode('top');
+                      handleStartMoveStack(id);
+                    }}
+                    onDeleteStack={(id) => {
+                      setResizeDraft(null);
+                      handleDeleteStack(id);
+                    }}
+                    onJumpToStack={(id) => {
+                      setResizeDraft(null);
+                      setSelectedStackId(id);
+                    }}
                   />
                 )}
 
@@ -1025,48 +1400,102 @@ export default function WarehousePlatformPage() {
                       onReject={handleRejectRequest}
                     />
                   )}
+
+                {!showFloorMapSideInspector && (
+                  <aside
+                    aria-label="Floor Inspector Placeholder"
+                    className="hidden lg:flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs text-xs text-slate-600 lg:sticky lg:top-[152px]"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1A171A] text-[#D9F93E]">
+                        <MapPin className="h-3.5 w-3.5" />
+                      </span>
+                      <h2 className="font-display text-sm font-bold text-[#1A171A]">
+                        Stack &amp; Tier Sheet
+                      </h2>
+                    </div>
+                    <p className="leading-relaxed text-slate-500">
+                      Click any stack in Top View (or hover/click a bay in Side View) to inspect
+                      layer-by-layer bottle counts, adjust dimensions, dispatch FIFO stock, or
+                      drag-and-drop position.
+                    </p>
+                    <div className="rounded-xl border border-slate-200 bg-[#F3F4F6] p-3 space-y-1.5 text-[11px] font-tabular">
+                      <div className="flex justify-between">
+                        <span>Total Floor Area:</span>
+                        <strong className="font-display text-[#1A171A]">
+                          {TOTAL_STOCKABLE_SQ_FT} sq ft
+                        </strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Active Coverage:</span>
+                        <strong className="font-display text-[#1A171A]">
+                          {summary.coveragePct.toFixed(1)}% ({summary.occupiedSqFt.toFixed(1)} sq ft)
+                        </strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Pending Approvals:</span>
+                        <strong className="font-display text-amber-700">
+                          {pendingApprovalCount}
+                        </strong>
+                      </div>
+                    </div>
+                  </aside>
+                )}
               </div>
             </>
           )}
 
+          {/* PAGE 3: Inbound & Outbound Logistics (Obsidian Dark Workspace) */}
           {resolvedPage === 'inbound_outbound' && (
             <InboundOutboundPage
               effectiveRole={effectiveRole}
               loads={loads}
               deliveries={deliveries}
               stacks={computedStacks}
+              activeTab={inboundOutboundTab}
+              onTabChange={setInboundOutboundTab}
               onSubmitLoad={handleSubmitLoad}
               onPlaceOnMap={handlePlaceLoadItemOnMap}
               onSubmitOutbound={handleSubmitOutbound}
             />
           )}
 
+          {/* PAGE 4: Damaged Pieces Quarantine */}
           {resolvedPage === 'damaged_pieces' && (
             <DamagedPiecesPage
               effectiveRole={effectiveRole}
               actorDisplayName={actorDisplayName}
-              stacks={computedStacks}
+              loads={loads}
               records={damagedRecords}
+              onGoToInbound={() => {
+                setInboundOutboundTab('dock');
+                setActivePage('inbound_outbound');
+              }}
               onSubmitDamaged={handleSubmitDamaged}
             />
           )}
         </main>
       </div>
 
-      {/* Senior Manager 2-Step Easy Account Switch Modals */}
+      {/* Easy Account Switch Modals */}
       <EasySwitchModals
         openStep={easySwitchStep}
+        actualUser={actualUser}
         users={staffUsers}
         onClose={() => setEasySwitchStep('closed')}
         onStepChange={(step) => setEasySwitchStep(step)}
         onSuccessSwitch={(staff) => {
+          logEasySwitchEvent(actualUser, staff, 'enter').catch(() => {});
           setImpersonatedStaff(staff);
           setEasySwitchStep('closed');
           setGhost(null);
           setSelectedStackId(null);
+          setSideHoverStackId(null);
           setShowApprovalDrawer(false);
           if (staff.role === 'billing_manager' && activePage === 'damaged_pieces') {
             setActivePage('dashboard');
+          } else if (staff.role === 'floor_manager' && activePage === 'dashboard') {
+            setActivePage('floor_map');
           }
         }}
       />

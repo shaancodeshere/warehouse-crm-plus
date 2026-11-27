@@ -13,7 +13,14 @@ export type UserRole =
   | 'operations_manager'
   | 'billing_manager';
 
-export type NavPageId = 'dashboard' | 'inbound_outbound' | 'damaged_pieces';
+export type NavPageId =
+  | 'dashboard'
+  | 'floor_map'
+  | 'inbound_outbound'
+  | 'damaged_pieces';
+
+export type FloorMapViewMode = 'top' | 'side';
+export type InboundOutboundTab = 'dock' | 'schedule';
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   floor_manager: 'Floor Manager',
@@ -88,6 +95,7 @@ export interface NonStockBlock {
 
 export interface SkuDef {
   sku: string;
+  displayName: string;
   brand: BrandName;
   size: BottleSize;
   hue: number;
@@ -103,20 +111,25 @@ export interface SkuDef {
   bottlesPerCase: number;
   bottleDiaIn: number;
   sizeCategory: 'Big' | 'Medium' | 'Small';
+  /** Default wholesale price per case in INR (₹) */
+  unitPriceINR: number;
 }
 
 export type StackApprovalStatus = 'approved' | 'pending';
-export type ApprovalActionType = 'add' | 'move' | 'dispatch' | 'delete';
+export type ApprovalActionType = 'add' | 'move' | 'dispatch' | 'resize' | 'delete';
 
 export interface StackSnapshot {
   id: string;
   sku: string;
   xIn: number;
   yIn: number;
+  zoneId?: ZoneDef['id'] | null;
   casesAcross: number;
   casesDeep: number;
   layers: number;
+  maxLayers?: number;
   totalCases: number;
+  currentCases?: number;
   rotated: boolean;
   receivedDate: string; // YYYY-MM-DD
   mfgDate: string;      // YYYY-MM-DD
@@ -175,6 +188,19 @@ export interface PlacementValidation {
   reason: string | null;
 }
 
+export interface ResizePreview {
+  stackId: string;
+  casesAcross: number;
+  casesDeep: number;
+  layers: number;
+  totalCases: number;
+  widthIn: number;
+  depthIn: number;
+  valid: boolean;
+  zoneId: ZoneDef['id'] | null;
+  reason: string | null;
+}
+
 export interface LoadLineItem {
   sku: string;
   casesReceived: number;
@@ -218,11 +244,11 @@ export interface OutboundDelivery {
 
 export interface DamagedPieceRecord {
   id: string;
-  sourcePileId: string;
+  loadId: string;
+  poNumber: string;
+  supplier?: string;
   sku: string;
   damagedPieces: number;
-  casesDeducted: number;
-  bottlesPerCase: number;
   reason: DamageReason;
   notes: string;
   reportedBy: string;
@@ -231,6 +257,8 @@ export interface DamagedPieceRecord {
   reportedAt: string;   // ISO timestamp
   performedBySeniorName?: string | null;
   onBehalfOfName?: string | null;
+  /** Legacy optional field for any prior records */
+  sourcePileId?: string;
 }
 
 export interface ApprovalRequest {
@@ -261,10 +289,12 @@ export interface AuditLogEntry {
     | 'stack_rejected'
     | 'load_received'
     | 'outbound_delivery'
-    | 'damaged_pieces';
+    | 'damaged_pieces'
+    | 'easy_switch';
   summary: string;
   actor_name: string;
   actor_role: UserRole | 'system';
+  performed_by_actual_name?: string | null;
   performed_by_senior_name?: string | null;
   on_behalf_of_name?: string | null;
   stack_id?: string | null;

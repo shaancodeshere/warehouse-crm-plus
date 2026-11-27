@@ -13,28 +13,19 @@ import {
 import { registerStaffAccount } from '@/lib/firestore-service';
 import { ROLE_LABELS, type UserProfile, type UserRole } from '@/lib/types';
 
-type SwitchableRole = 'operations_manager' | 'floor_manager' | 'billing_manager';
-
-const CATEGORY_OPTIONS: { role: SwitchableRole; shortLabel: string; desc: string }[] = [
-  {
-    role: 'floor_manager',
-    shortLabel: 'Floor',
-    desc: 'Pending stack edits, Inbound & Outbound, Damaged Pieces',
-  },
-  {
-    role: 'operations_manager',
-    shortLabel: 'Operations',
-    desc: 'Read-only view across Dashboard, Inbound/Outbound, Damaged',
-  },
-  {
-    role: 'billing_manager',
-    shortLabel: 'Billing',
-    desc: 'Approved stock snapshot & verified Inbound/Outbound only',
-  },
+const ALL_CATEGORIES: {
+  role: UserRole;
+  shortLabel: string;
+}[] = [
+  { role: 'senior_manager', shortLabel: 'Senior' },
+  { role: 'floor_manager', shortLabel: 'Floor' },
+  { role: 'operations_manager', shortLabel: 'Operations' },
+  { role: 'billing_manager', shortLabel: 'Billing' },
 ];
 
 interface EasySwitchModalsProps {
   openStep: 'closed' | 'select_staff' | 'verify_code';
+  actualUser: UserProfile;
   users: UserProfile[];
   onClose: () => void;
   onStepChange: (step: 'select_staff' | 'verify_code') => void;
@@ -43,6 +34,7 @@ interface EasySwitchModalsProps {
 
 export function EasySwitchModals({
   openStep,
+  actualUser,
   users,
   onClose,
   onStepChange,
@@ -51,16 +43,30 @@ export function EasySwitchModals({
   const step1Ref = useRef<HTMLDialogElement | null>(null);
   const step2Ref = useRef<HTMLDialogElement | null>(null);
 
-  const [category, setCategory] = useState<SwitchableRole>('floor_manager');
+  const isActualSenior = actualUser.role === 'senior_manager';
+
+  // Non-senior users default to Senior Manager category; Senior Manager defaults to Floor Manager
+  const [category, setCategory] = useState<UserRole>(
+    isActualSenior ? 'floor_manager' : 'senior_manager'
+  );
   const [selectedUid, setSelectedUid] = useState<string>('');
   const [enteredCode, setEnteredCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
 
-  const staffInCategory = users.filter((u) => u.role === category);
+  // Exclude the currently logged-in user from their own switch list
+  const staffInCategory = users.filter(
+    (u) => u.role === category && u.uid !== actualUser.uid
+  );
   const selectedStaff =
     staffInCategory.find((u) => u.uid === selectedUid) ??
     staffInCategory[0] ??
     null;
+
+  // Top-Down Frictionless Rule:
+  // Senior Manager -> Any Junior Role skips 4-digit Access Code completely!
+  // Junior -> Senior or Peer Role (or Senior -> another Senior) requires 4-digit Access Code!
+  const requiresAccessCode =
+    !isActualSenior || selectedStaff?.role === 'senior_manager';
 
   useEffect(() => {
     const d1 = step1Ref.current;
@@ -79,9 +85,16 @@ export function EasySwitchModals({
     }
   }, [openStep]);
 
-  const handleProceedToCode = (e: React.FormEvent) => {
+  const handleStep1Submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStaff) return;
+
+    if (!requiresAccessCode) {
+      // Top-down frictionless switch: Senior Manager -> Junior role immediately
+      onSuccessSwitch(selectedStaff);
+      return;
+    }
+
     setEnteredCode('');
     setCodeError(null);
     onStepChange('verify_code');
@@ -93,16 +106,22 @@ export function EasySwitchModals({
     const expected = (selectedStaff.accessCode ?? '').trim();
     if (!expected) {
       setCodeError(
-        'This staff member does not have an active 4-digit Access Code yet. Ask them to sign in once.'
+        'This user does not have an active 4-digit Access Code yet. Ask them to sign in once.'
       );
       return;
     }
     if (enteredCode.trim() !== expected) {
-      setCodeError('Incorrect 4-digit Access Code. Check the staff member’s top bar badge.');
+      setCodeError(
+        'Incorrect 4-digit Access Code. Check the staff member’s top bar badge.'
+      );
       return;
     }
     onSuccessSwitch(selectedStaff);
   };
+
+  const visibleCategories = isActualSenior
+    ? ALL_CATEGORIES.filter((c) => c.role !== 'senior_manager')
+    : ALL_CATEGORIES;
 
   return (
     <>
@@ -121,8 +140,11 @@ export function EasySwitchModals({
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-            <h1 id="easy-switch-step1-title" className="text-sm font-bold text-slate-900">
-              Easy Account Switch · Step 1 of 2
+            <h1
+              id="easy-switch-step1-title"
+              className="text-sm font-bold text-slate-900"
+            >
+              Easy Account Switch
             </h1>
           </div>
           <button
@@ -135,13 +157,17 @@ export function EasySwitchModals({
           </button>
         </div>
 
-        <form onSubmit={handleProceedToCode} className="p-5 space-y-4 text-xs">
+        <form onSubmit={handleStep1Submit} className="p-5 space-y-4 text-xs">
           <div>
             <span className="block font-bold text-slate-700 mb-2">
               1. Pick Role Category
             </span>
-            <div className="grid grid-cols-3 gap-2">
-              {CATEGORY_OPTIONS.map((opt) => {
+            <div
+              className={`grid gap-2 ${
+                visibleCategories.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
+              }`}
+            >
+              {visibleCategories.map((opt) => {
                 const active = category === opt.role;
                 return (
                   <button
@@ -151,14 +177,14 @@ export function EasySwitchModals({
                       setCategory(opt.role);
                       setSelectedUid('');
                     }}
-                    className={`rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer ${
+                    className={`rounded-xl border px-2.5 py-2 text-left transition-colors cursor-pointer ${
                       active
                         ? 'border-indigo-600 bg-indigo-50 text-indigo-950 ring-1 ring-indigo-600'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
                     <div className="font-bold">{opt.shortLabel}</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-2">
+                    <div className="text-[10px] text-slate-500 mt-0.5 truncate">
                       {ROLE_LABELS[opt.role]}
                     </div>
                   </button>
@@ -168,13 +194,16 @@ export function EasySwitchModals({
           </div>
 
           <div>
-            <label htmlFor="switch-staff-select" className="block font-bold text-slate-700 mb-1.5">
+            <label
+              htmlFor="switch-staff-select"
+              className="block font-bold text-slate-700 mb-1.5"
+            >
               2. Select {ROLE_LABELS[category]} Staff Member
             </label>
             {staffInCategory.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-slate-500">
-                No registered staff found under <strong>{ROLE_LABELS[category]}</strong>. Use
-                &ldquo;Register New Staff&rdquo; in the sidebar first.
+                No other registered accounts found under{' '}
+                <strong>{ROLE_LABELS[category]}</strong>.
               </div>
             ) : (
               <>
@@ -187,12 +216,12 @@ export function EasySwitchModals({
                 >
                   {staffInCategory.map((u) => (
                     <option key={u.uid} value={u.uid}>
-                      {u.isOnline ? '● Online' : '● Offline'} — {u.name} ({u.email})
+                      {u.isOnline ? '● Online' : '● Offline'} — {u.name} (
+                      {u.email})
                     </option>
                   ))}
                 </select>
 
-                {/* Live presence status list for quick visual Green/Red dot scan */}
                 <ul className="mt-2.5 max-h-40 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
                   {staffInCategory.map((u) => {
                     const isPicked = selectedStaff?.uid === u.uid;
@@ -237,6 +266,20 @@ export function EasySwitchModals({
             )}
           </div>
 
+          <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] text-slate-600">
+            {isActualSenior ? (
+              <span className="text-emerald-800 font-medium">
+                Senior Manager privilege: switching into junior staff views skips the 4-digit
+                Access Code check.
+              </span>
+            ) : (
+              <span>
+                4-digit Access Code verification from the target account&apos;s dashboard is
+                required.
+              </span>
+            )}
+          </div>
+
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
             <button
               type="button"
@@ -250,14 +293,16 @@ export function EasySwitchModals({
               disabled={!selectedStaff}
               className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 font-bold text-white hover:bg-indigo-700 disabled:opacity-40 cursor-pointer"
             >
-              <span>Enter Access Code</span>
+              <span>
+                {requiresAccessCode ? 'Enter Access Code' : 'Switch Immediately'}
+              </span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         </form>
       </dialog>
 
-      {/* Popup 2: 4-Digit Access Code Verification */}
+      {/* Popup 2: 4-Digit Access Code Verification (Junior -> Senior or Peer) */}
       <dialog
         ref={step2Ref}
         aria-labelledby="easy-switch-step2-title"
@@ -272,8 +317,11 @@ export function EasySwitchModals({
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
           <div className="flex items-center gap-2">
             <KeyRound className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-            <h1 id="easy-switch-step2-title" className="text-sm font-bold text-slate-900">
-              Access Code Verification · Step 2 of 2
+            <h1
+              id="easy-switch-step2-title"
+              className="text-sm font-bold text-slate-900"
+            >
+              Access Code Verification
             </h1>
           </div>
           <button
@@ -310,7 +358,10 @@ export function EasySwitchModals({
             </div>
 
             <div>
-              <label htmlFor="staff-access-code" className="block font-bold text-slate-700 mb-1.5">
+              <label
+                htmlFor="staff-access-code"
+                className="block font-bold text-slate-700 mb-1.5"
+              >
                 Enter 4-Digit Access Code from {selectedStaff.name}&apos;s Dashboard
               </label>
               <input
@@ -398,7 +449,9 @@ export function RegisterStaffModal({ open, onClose }: RegisterStaffModalProps) {
       setPassword('');
     } catch (err) {
       setError(
-        err instanceof Error ? err.message.replace('Firebase: ', '') : 'Failed to register staff'
+        err instanceof Error
+          ? err.message.replace('Firebase: ', '')
+          : 'Failed to register staff'
       );
     } finally {
       setSaving(false);
@@ -418,7 +471,10 @@ export function RegisterStaffModal({ open, onClose }: RegisterStaffModalProps) {
       <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
         <div className="flex items-center gap-2">
           <UserPlus className="h-4 w-4 text-sky-600" aria-hidden="true" />
-          <h1 id="register-staff-title" className="text-sm font-bold text-slate-900">
+          <h1
+            id="register-staff-title"
+            className="text-sm font-bold text-slate-900"
+          >
             Register New Staff Account
           </h1>
         </div>
@@ -505,10 +561,13 @@ export function RegisterStaffModal({ open, onClose }: RegisterStaffModalProps) {
 
         {createdProfile && (
           <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-emerald-950 flex items-start gap-2">
-            <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <ShieldCheck
+              className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
             <div>
-              <strong>{createdProfile.name}</strong> ({ROLE_LABELS[createdProfile.role]}) created!
-              Initial Access Code:{' '}
+              <strong>{createdProfile.name}</strong> ({ROLE_LABELS[createdProfile.role]})
+              created! Initial Access Code:{' '}
               <span className="font-mono font-black">{createdProfile.accessCode}</span>
             </div>
           </div>

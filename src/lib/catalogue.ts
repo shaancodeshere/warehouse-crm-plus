@@ -15,6 +15,8 @@ interface SizeSpec {
   bottlesPerCase: number;
   bottleDiaIn: number;
   sizeCategory: 'Big' | 'Medium' | 'Small';
+  sizeLabel: string;
+  defaultPriceINR: number;
   lightness: number;
   saturation: number;
 }
@@ -28,6 +30,8 @@ const SIZE_SPECS: Record<BottleSize, SizeSpec> = {
     bottlesPerCase: 9,
     bottleDiaIn: 4.5,
     sizeCategory: 'Big',
+    sizeLabel: '2L',
+    defaultPriceINR: 760,
     lightness: 30,
     saturation: 74,
   },
@@ -38,6 +42,8 @@ const SIZE_SPECS: Record<BottleSize, SizeSpec> = {
     bottlesPerCase: 12,
     bottleDiaIn: 3.5,
     sizeCategory: 'Medium',
+    sizeLabel: '1L',
+    defaultPriceINR: 620,
     lightness: 36,
     saturation: 74,
   },
@@ -48,6 +54,8 @@ const SIZE_SPECS: Record<BottleSize, SizeSpec> = {
     bottlesPerCase: 12,
     bottleDiaIn: 3.5,
     sizeCategory: 'Medium',
+    sizeLabel: '750ml',
+    defaultPriceINR: 540,
     lightness: 42,
     saturation: 74,
   },
@@ -58,6 +66,8 @@ const SIZE_SPECS: Record<BottleSize, SizeSpec> = {
     bottlesPerCase: 24,
     bottleDiaIn: 2.5,
     sizeCategory: 'Small',
+    sizeLabel: '500ml',
+    defaultPriceINR: 840,
     lightness: 49,
     saturation: 74,
   },
@@ -68,6 +78,8 @@ const SIZE_SPECS: Record<BottleSize, SizeSpec> = {
     bottlesPerCase: 24,
     bottleDiaIn: 2.5,
     sizeCategory: 'Small',
+    sizeLabel: '250ml',
+    defaultPriceINR: 480,
     lightness: 55,
     saturation: 76,
   },
@@ -78,6 +90,8 @@ const SIZE_SPECS: Record<BottleSize, SizeSpec> = {
     bottlesPerCase: 24,
     bottleDiaIn: 2.5,
     sizeCategory: 'Small',
+    sizeLabel: 'Glass 250ml',
+    defaultPriceINR: 560,
     lightness: 61,
     saturation: 78,
   },
@@ -90,9 +104,12 @@ function makeSku(sku: string, brand: BrandName, size: BottleSize): SkuDef {
     spec.lightness >= 54 || (hue >= 60 && hue <= 140 && spec.lightness >= 44);
   const textColor = needsDarkText ? '#0f172a' : '#ffffff';
   const borderColor = `hsl(${hue} ${Math.min(86, spec.saturation + 8)}% ${Math.max(16, spec.lightness - 15)}%)`;
+  // Aquafina wholesale rate adjustment
+  const brandMultiplier = brand === 'Aquafina' ? 0.65 : 1;
 
   return {
     sku,
+    displayName: `${brand} ${spec.sizeLabel}`,
     brand,
     size,
     hue,
@@ -106,6 +123,7 @@ function makeSku(sku: string, brand: BrandName, size: BottleSize): SkuDef {
     bottlesPerCase: spec.bottlesPerCase,
     bottleDiaIn: spec.bottleDiaIn,
     sizeCategory: spec.sizeCategory,
+    unitPriceINR: Math.round(spec.defaultPriceINR * brandMultiplier),
   };
 }
 

@@ -1,30 +1,32 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
+const spaceGrotesk = Space_Grotesk({
+  variable: '--font-space-grotesk',
   subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
 });
 
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
+const inter = Inter({
+  variable: '--font-inter',
   subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
 });
 
 export const metadata: Metadata = {
-  title: 'Warehouse Floor Map & Inventory Platform (v1.0)',
+  title: 'WarehouseCRM+ · Floor Map & Inventory Platform (v1.0)',
   description:
-    'Interactive to-scale warehouse floor planner, strict FIFO inventory tracker, and pallet stack placement engine.',
+    'Scale-accurate warehouse digital twin, strict FIFO inventory governance, executive analytics, and live Firestore logistics platform.',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${spaceGrotesk.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-dvh flex flex-col bg-slate-100 text-slate-900 font-sans">
+      <body className="min-h-dvh flex flex-col bg-[#F3F4F6] text-[#1A171A] font-sans">
         {children}
       </body>
     </html>

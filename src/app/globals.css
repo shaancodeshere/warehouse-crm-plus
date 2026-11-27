@@ -1,20 +1,40 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f1f5f9;
-  --foreground: #0f172a;
+  --background: #F3F4F6;
+  --surface: #FFFFFF;
+  --foreground: #1A171A;
+  --muted-ink: #4B5563;
+  --lime-accent: #D9F93E;
+  --border-light: #E5E7EB;
+
+  --obsidian-bg: #1A171A;
+  --obsidian-surface: #262326;
+  --orchid-accent: #E879F9;
+  --lavender-soft: #F0ABFC;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-space-grotesk), ui-monospace, monospace;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+}
+
+.font-tabular {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Prevent scroll chaining inside nested panels & modal dialogs */
@@ -31,8 +51,8 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgb(15 23 42 / 0.5);
-  backdrop-filter: blur(2px);
+  background: rgb(26 23 26 / 0.55);
+  backdrop-filter: blur(4px);
 }
 
 /* Drag handle ergonomics across Safari and Chromium */

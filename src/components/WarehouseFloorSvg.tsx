@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   LocateFixed,
   Move,
+  Pin,
   RotateCw,
   Sparkles,
   X,
@@ -26,6 +27,7 @@ import {
 import type {
   GhostPlacement,
   PlacementValidation,
+  ResizePreview,
   StackComputed,
   ZoneDef,
 } from '@/lib/types';
@@ -34,9 +36,12 @@ interface WarehouseFloorSvgProps {
   stacks: StackComputed[];
   selectedStackId: string | null;
   matchedStackIds: Set<string> | null;
+  canModifyFloor: boolean;
   ghost: GhostPlacement | null;
   ghostValidation: PlacementValidation | null;
+  resizePreview: ResizePreview | null;
   onSelectStack: (stackId: string) => void;
+  onDoubleClickStack: (stackId: string) => void;
   onMoveGhost: (xIn: number, yIn: number) => void;
   onRotateGhost: () => void;
   onResuggestGhost: () => void;
@@ -70,9 +75,12 @@ export function WarehouseFloorSvg({
   stacks,
   selectedStackId,
   matchedStackIds,
+  canModifyFloor,
   ghost,
   ghostValidation,
+  resizePreview,
   onSelectStack,
+  onDoubleClickStack,
   onMoveGhost,
   onRotateGhost,
   onResuggestGhost,
@@ -80,10 +88,50 @@ export function WarehouseFloorSvg({
   onCancelGhost,
 }: WarehouseFloorSvgProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
+  const hideTimerRef = useRef<number | null>(null);
   const dragOffsetRef = useRef<{ dx: number; dy: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [hovered, setHovered] = useState<HoveredTooltipState | null>(null);
+  const [isPinned, setIsPinned] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
+
+  const clearHideTimer = useCallback(() => {
+    if (hideTimerRef.current !== null) {
+      window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleHideTooltip = useCallback(() => {
+    if (isPinned) return;
+    clearHideTimer();
+    hideTimerRef.current = window.setTimeout(() => {
+      setHovered(null);
+      hideTimerRef.current = null;
+    }, 150);
+  }, [isPinned, clearHideTimer]);
+
+  // Unpin and close tooltip when clicking empty space outside the pinned tooltip card
+  useEffect(() => {
+    if (!isPinned) return;
+    const handleOutsidePointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (tooltipRef.current && target && tooltipRef.current.contains(target)) {
+        return;
+      }
+      setIsPinned(false);
+      setHovered(null);
+    };
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsidePointerDown);
+    };
+  }, [isPinned]);
+
+  useEffect(() => {
+    return () => clearHideTimer();
+  }, [clearHideTimer]);
 
   const totalCases = useMemo(
     () => stacks.reduce((sum, s) => sum + s.totalCases, 0),
@@ -281,7 +329,7 @@ export function WarehouseFloorSvg({
               className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
             >
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{ghost.mode === 'add' ? 'Confirm Place' : 'Save Move'}</span>
+              <span>{ghost.mode === 'add' ? 'Confirm Place' : 'Save Position'}</span>
             </button>
             <button
               type="button"
@@ -304,12 +352,15 @@ export function WarehouseFloorSvg({
 
         <div
           className="relative w-full"
-          onPointerLeave={() => setHovered(null)}
+          onPointerLeave={() => {
+            if (!isPinned) scheduleHideTooltip();
+          }}
         >
           <svg
             ref={svgRef}
             viewBox={SVG_VIEWBOX}
-            className="block w-full h-auto"
+            preserveAspectRatio="xMidYMid meet"
+            className="block w-full max-h-[72dvh] h-auto"
             role="img"
             aria-label="To-scale warehouse floor map showing stockable zones A through E, non-stock blocks, and beverage pallet stacks"
           >
@@ -384,23 +435,59 @@ export function WarehouseFloorSvg({
               ))}
             </g>
 
-            {/* Active Stacks */}
+            {/* Active Stacks (render previewing stack last so its glow & border appear on top) */}
             <g>
-              {stacks.map((stack) => {
+              {[...stacks]
+                .sort((a, b) => {
+                  const aResizing = resizePreview?.stackId === a.id ? 1 : 0;
+                  const bResizing = resizePreview?.stackId === b.id ? 1 : 0;
+                  return aResizing - bResizing;
+                })
+                .map((stack) => {
                 const isBeingMoved =
                   ghost?.mode === 'move' && ghost.editingStackId === stack.id;
                 if (isBeingMoved) return null;
 
+                const activeResize =
+                  resizePreview && resizePreview.stackId === stack.id
+                    ? resizePreview
+                    : null;
+
+                const effectiveAcross = activeResize
+                  ? activeResize.casesAcross
+                  : stack.casesAcross;
+                const effectiveDeep = activeResize
+                  ? activeResize.casesDeep
+                  : stack.casesDeep;
+                const effectiveLayers = activeResize
+                  ? activeResize.layers
+                  : stack.layers;
+                const effectiveTotalCases = activeResize
+                  ? activeResize.totalCases
+                  : stack.totalCases;
+                const effectiveWidth = activeResize
+                  ? activeResize.widthIn
+                  : stack.widthIn;
+                const effectiveDepth = activeResize
+                  ? activeResize.depthIn
+                  : stack.depthIn;
+                const effectiveLoose = activeResize ? 0 : stack.looseCases;
+
                 const skuDef = SKU_MAP[stack.sku];
                 const isPending = stack.status === 'pending';
                 const isPendingDelete =
+                  !activeResize &&
                   isPending &&
                   (stack.pendingAction === 'delete' || stack.totalCases <= 0);
                 const fillColor = skuDef ? getSkuFillHsl(skuDef) : '#64748b';
                 const textColor = skuDef?.textColor ?? '#ffffff';
-                const borderColor = isPending
-                  ? '#d97706'
-                  : (skuDef?.borderColor ?? '#1e293b');
+                const borderColor = activeResize
+                  ? activeResize.valid
+                    ? '#059669'
+                    : '#dc2626'
+                  : isPending
+                    ? '#d97706'
+                    : (skuDef?.borderColor ?? '#1e293b');
                 const isSelected = selectedStackId === stack.id;
                 const isDimmed =
                   matchedStackIds !== null && !matchedStackIds.has(stack.id);
@@ -410,38 +497,53 @@ export function WarehouseFloorSvg({
                 const { cols, rows, caseW, caseD } = skuDef
                   ? getEffectiveStackGrid(
                       skuDef,
-                      stack.casesAcross,
-                      stack.casesDeep,
+                      effectiveAcross,
+                      effectiveDeep,
                       stack.rotated
                     )
                   : {
-                      cols: stack.casesAcross,
-                      rows: stack.casesDeep,
+                      cols: effectiveAcross,
+                      rows: effectiveDeep,
                       caseW: 12,
                       caseD: 12,
                     };
 
-                const cx = stack.xIn + stack.widthIn / 2;
-                const cy = stack.yIn + stack.depthIn / 2;
-                const showSkuAndLayer = stack.depthIn >= 27;
+                const cx = stack.xIn + effectiveWidth / 2;
+                const cy = stack.yIn + effectiveDepth / 2;
+                const showSkuAndLayer = effectiveDepth >= 27;
                 const layerText =
-                  stack.looseCases > 0
-                    ? `${stack.fullLayers}h + ${stack.looseCases}`
-                    : `${stack.layers} high`;
+                  effectiveLoose > 0
+                    ? `${stack.fullLayers}h + ${effectiveLoose}`
+                    : `${effectiveLayers} high`;
 
                 return (
                   <g
                     key={stack.id}
                     opacity={isDimmed ? 0.22 : 1}
+                    filter={
+                      activeResize
+                        ? activeResize.valid
+                          ? 'url(#ghost-valid-glow)'
+                          : 'url(#ghost-invalid-glow)'
+                        : undefined
+                    }
                     className="cursor-pointer transition-opacity duration-150"
                     tabIndex={0}
                     role="button"
-                    aria-label={`Pile ${stack.id}, ${stack.sku}, ${stack.totalCases} cases, ${layerText}${
+                    aria-label={`Pile ${stack.id}, ${stack.sku}, ${effectiveTotalCases} cases, ${layerText}${
                       stack.moveFirst ? ', MOVE FIRST' : ''
                     }. Press Enter to inspect.`}
                     onClick={(e) => {
                       e.stopPropagation();
                       onSelectStack(stack.id);
+                    }}
+                    onDoubleClick={(e) => {
+                      if (!canModifyFloor) return;
+                      e.stopPropagation();
+                      clearHideTimer();
+                      setIsPinned(false);
+                      setHovered(null);
+                      onDoubleClickStack(stack.id);
                     }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
@@ -450,31 +552,50 @@ export function WarehouseFloorSvg({
                       }
                     }}
                     onPointerEnter={(e) => {
-                      if (e.pointerType !== 'touch') {
+                      if (e.pointerType !== 'touch' && !isPinned) {
+                        clearHideTimer();
                         showStackTooltip(stack);
                       }
                     }}
-                    onFocus={() => showStackTooltip(stack)}
-                    onBlur={() => setHovered(null)}
+                    onPointerLeave={(e) => {
+                      if (e.pointerType !== 'touch' && !isPinned) {
+                        scheduleHideTooltip();
+                      }
+                    }}
+                    onFocus={() => {
+                      if (!isPinned) {
+                        clearHideTimer();
+                        showStackTooltip(stack);
+                      }
+                    }}
+                    onBlur={() => {
+                      if (!isPinned) scheduleHideTooltip();
+                    }}
                   >
-                    {/* Matched Filter Halo or Selection Ring */}
-                    {(isSelected || isMatchedHighlight) && (
+                    {/* Matched Filter Halo, Selection Ring, or Live Resize Ring */}
+                    {(activeResize || isSelected || isMatchedHighlight) && (
                       <rect
                         x={stack.xIn - 1.5}
                         y={stack.yIn - 1.5}
-                        width={stack.widthIn + 3}
-                        height={stack.depthIn + 3}
+                        width={effectiveWidth + 3}
+                        height={effectiveDepth + 3}
                         fill="none"
                         stroke={
-                          isSelected
-                            ? '#0f172a'
-                            : stack.moveFirst
-                              ? '#f59e0b'
-                              : '#2563eb'
+                          activeResize
+                            ? activeResize.valid
+                              ? '#10b981'
+                              : '#ef4444'
+                            : isSelected
+                              ? '#0f172a'
+                              : stack.moveFirst
+                                ? '#f59e0b'
+                                : '#2563eb'
                         }
-                        strokeWidth={isSelected ? '1.5' : '1.3'}
+                        strokeWidth={activeResize || isSelected ? '1.5' : '1.3'}
                         strokeDasharray={
-                          isMatchedHighlight && !isSelected ? '3 1.5' : undefined
+                          activeResize || (isMatchedHighlight && !isSelected)
+                            ? '3 1.5'
+                            : undefined
                         }
                       />
                     )}
@@ -483,13 +604,17 @@ export function WarehouseFloorSvg({
                     <rect
                       x={stack.xIn}
                       y={stack.yIn}
-                      width={stack.widthIn}
-                      height={stack.depthIn}
+                      width={effectiveWidth}
+                      height={effectiveDepth}
                       fill={fillColor}
-                      fillOpacity={isPendingDelete ? 0.35 : 1}
+                      fillOpacity={
+                        isPendingDelete ? 0.35 : activeResize ? 0.86 : 1
+                      }
                       stroke={borderColor}
-                      strokeWidth={isPending ? '1.6' : '0.7'}
-                      strokeDasharray={isPending ? '3 1.2' : undefined}
+                      strokeWidth={activeResize || isPending ? '1.6' : '0.7'}
+                      strokeDasharray={
+                        activeResize || isPending ? '3 1.2' : undefined
+                      }
                     />
 
                     {/* Subtle Internal Case Grid Lines */}
@@ -502,7 +627,7 @@ export function WarehouseFloorSvg({
                             x1={gx}
                             y1={stack.yIn}
                             x2={gx}
-                            y2={stack.yIn + stack.depthIn}
+                            y2={stack.yIn + effectiveDepth}
                             stroke={textColor}
                             strokeWidth="0.35"
                           />
@@ -515,7 +640,7 @@ export function WarehouseFloorSvg({
                             key={`hy-${j}`}
                             x1={stack.xIn}
                             y1={gy}
-                            x2={stack.xIn + stack.widthIn}
+                            x2={stack.xIn + effectiveWidth}
                             y2={gy}
                             stroke={textColor}
                             strokeWidth="0.35"
@@ -525,23 +650,23 @@ export function WarehouseFloorSvg({
                     </g>
 
                     {/* Partial Layer Corner Indicator */}
-                    {stack.looseCases > 0 && (
+                    {effectiveLoose > 0 && (
                       <polygon
-                        points={`${stack.xIn + stack.widthIn - 4.5},${stack.yIn} ${
-                          stack.xIn + stack.widthIn
-                        },${stack.yIn} ${stack.xIn + stack.widthIn},${stack.yIn + 4.5}`}
+                        points={`${stack.xIn + effectiveWidth - 4.5},${stack.yIn} ${
+                          stack.xIn + effectiveWidth
+                        },${stack.yIn} ${stack.xIn + effectiveWidth},${stack.yIn + 4.5}`}
                         fill="#ffffff"
                         fillOpacity="0.88"
                         pointerEvents="none"
                       />
                     )}
 
-                    {/* Centered Bold Case Count + SKU Code + "X high" Layer Text */}
+                    {/* Simplified Stack Label: Total Case Count + SKU Code Only */}
                     {showSkuAndLayer ? (
                       <>
                         <text
                           x={cx}
-                          y={cy - 4.8}
+                          y={cy - 2.3}
                           textAnchor="middle"
                           dominantBaseline="middle"
                           fontSize="6.4"
@@ -549,48 +674,50 @@ export function WarehouseFloorSvg({
                           fill={textColor}
                           pointerEvents="none"
                         >
-                          {stack.totalCases}
+                          {effectiveTotalCases}
                         </text>
                         <text
                           x={cx}
-                          y={cy + 1.6}
+                          y={cy + 3.6}
                           textAnchor="middle"
                           dominantBaseline="middle"
-                          fontSize="3.5"
-                          fontWeight="500"
+                          fontSize="3.4"
+                          fontWeight="600"
                           fill={textColor}
                           fillOpacity="0.94"
                           pointerEvents="none"
                         >
                           {stack.sku}
                         </text>
-                        <text
-                          x={cx}
-                          y={cy + 6.4}
-                          textAnchor="middle"
-                          dominantBaseline="middle"
-                          fontSize="3.0"
-                          fontWeight="400"
-                          fill={textColor}
-                          fillOpacity="0.88"
-                          pointerEvents="none"
-                        >
-                          {layerText}
-                        </text>
                       </>
                     ) : (
-                      <text
-                        x={cx}
-                        y={cy}
-                        textAnchor="middle"
-                        dominantBaseline="middle"
-                        fontSize="6.2"
-                        fontWeight="700"
-                        fill={textColor}
-                        pointerEvents="none"
-                      >
-                        {stack.totalCases}
-                      </text>
+                      <>
+                        <text
+                          x={cx}
+                          y={cy - 1.6}
+                          textAnchor="middle"
+                          dominantBaseline="middle"
+                          fontSize="5.4"
+                          fontWeight="700"
+                          fill={textColor}
+                          pointerEvents="none"
+                        >
+                          {effectiveTotalCases}
+                        </text>
+                        <text
+                          x={cx}
+                          y={cy + 3.1}
+                          textAnchor="middle"
+                          dominantBaseline="middle"
+                          fontSize="2.8"
+                          fontWeight="600"
+                          fill={textColor}
+                          fillOpacity="0.92"
+                          pointerEvents="none"
+                        >
+                          {stack.sku}
+                        </text>
+                      </>
                     )}
 
                     {/* Compact MOVE FIRST FIFO Badge */}
@@ -621,32 +748,59 @@ export function WarehouseFloorSvg({
                       </g>
                     )}
 
-                    {/* Amber PENDING Badge for unapproved floor changes */}
-                    {isPending && (
+                    {/* Live Resize Preview or Amber PENDING Badge */}
+                    {activeResize ? (
                       <g pointerEvents="none">
                         <rect
-                          x={stack.xIn + stack.widthIn - 18.5}
+                          x={stack.xIn + effectiveWidth - 20.5}
                           y={stack.yIn + 1}
-                          width="17.5"
+                          width="19.5"
                           height="4.4"
                           rx="1"
-                          fill="#fef3c7"
-                          stroke="#d97706"
+                          fill={activeResize.valid ? '#d1fae5' : '#fee2e2'}
+                          stroke={activeResize.valid ? '#059669' : '#dc2626'}
                           strokeWidth="0.45"
                         />
                         <text
-                          x={stack.xIn + stack.widthIn - 9.75}
+                          x={stack.xIn + effectiveWidth - 10.75}
                           y={stack.yIn + 3.4}
                           textAnchor="middle"
                           dominantBaseline="middle"
-                          fontSize="2.6"
+                          fontSize="2.5"
                           fontWeight="900"
-                          fill="#92400e"
+                          fill={activeResize.valid ? '#065f46' : '#991b1b'}
                           letterSpacing="0.15"
                         >
-                          {isPendingDelete ? 'DEL PEND' : 'PENDING'}
+                          {activeResize.valid ? 'RESIZE OK' : 'INVALID'}
                         </text>
                       </g>
+                    ) : (
+                      isPending && (
+                        <g pointerEvents="none">
+                          <rect
+                            x={stack.xIn + effectiveWidth - 18.5}
+                            y={stack.yIn + 1}
+                            width="17.5"
+                            height="4.4"
+                            rx="1"
+                            fill="#fef3c7"
+                            stroke="#d97706"
+                            strokeWidth="0.45"
+                          />
+                          <text
+                            x={stack.xIn + effectiveWidth - 9.75}
+                            y={stack.yIn + 3.4}
+                            textAnchor="middle"
+                            dominantBaseline="middle"
+                            fontSize="2.6"
+                            fontWeight="900"
+                            fill="#92400e"
+                            letterSpacing="0.15"
+                          >
+                            {isPendingDelete ? 'DEL PEND' : 'PENDING'}
+                          </text>
+                        </g>
+                      )
                     )}
                   </g>
                 );
@@ -866,27 +1020,48 @@ export function WarehouseFloorSvg({
             )}
           </svg>
 
-          {/* Desktop Hover / Focus Tooltip */}
+          {/* Desktop Hover / Focus Tooltip (150ms hover bridge + double-click to pin) */}
           {hovered && !ghost && (
             <div
+              ref={tooltipRef}
               role="tooltip"
               style={{
                 left: `${hovered.leftPct}%`,
                 top: `${hovered.topPct}%`,
               }}
-              className={`pointer-events-none absolute z-20 hidden md:block w-64 -translate-x-1/2 rounded-xl border border-slate-700 bg-slate-900/95 p-3 text-xs text-slate-100 shadow-xl backdrop-blur-xs ${
+              onPointerEnter={() => clearHideTimer()}
+              onPointerLeave={() => {
+                if (!isPinned) scheduleHideTooltip();
+              }}
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                clearHideTimer();
+                setIsPinned(true);
+              }}
+              onClick={(e) => e.stopPropagation()}
+              className={`pointer-events-auto absolute z-20 hidden md:block w-64 -translate-x-1/2 rounded-xl border bg-slate-900/95 p-3 text-xs text-slate-100 shadow-xl backdrop-blur-xs select-none ${
+                isPinned
+                  ? 'border-sky-400 ring-2 ring-sky-400/30'
+                  : 'border-slate-700'
+              } ${
                 hovered.topPct < 38
                   ? 'translate-y-4'
-                  : '-translate-y-[calc(100%+10px)]'
+                  : '-translate-y-[calc(100%+6px)]'
               }`}
             >
               <div className="flex items-center justify-between gap-2 border-b border-slate-700 pb-1.5 mb-2">
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 min-w-0">
                   <span className="font-mono font-bold text-white">{hovered.stack.id}</span>
                   <span className="text-slate-400">·</span>
-                  <span className="font-semibold text-sky-300">{hovered.stack.sku}</span>
+                  <span className="font-semibold text-sky-300 truncate">{hovered.stack.sku}</span>
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 shrink-0">
+                  {isPinned && (
+                    <span className="inline-flex items-center gap-0.5 rounded bg-sky-500/20 border border-sky-400/50 px-1.5 py-0.5 text-[10px] font-bold text-sky-200">
+                      <Pin className="h-2.5 w-2.5" aria-hidden="true" />
+                      Pinned
+                    </span>
+                  )}
                   {hovered.stack.status === 'pending' && (
                     <span className="rounded bg-amber-200 px-1.5 py-0.5 text-[10px] font-black text-amber-950">
                       PENDING
@@ -934,7 +1109,7 @@ export function WarehouseFloorSvg({
                 </span>
                 <span className="inline-flex items-center gap-0.5 text-sky-400">
                   <LocateFixed className="h-3 w-3" aria-hidden="true" />
-                  Click to edit
+                  {isPinned ? 'Click outside to unpin' : 'Dbl-click card to pin'}
                 </span>
               </div>
             </div>

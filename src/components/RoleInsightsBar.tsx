@@ -41,14 +41,14 @@ export function RoleInsightsBar({
 
   if (role === 'floor_manager') {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-md bg-amber-100 px-2 py-0.5 font-bold text-amber-900 border border-amber-300">
+          <span className="rounded-lg bg-[#1A171A] px-2.5 py-0.5 font-display font-bold text-[#D9F93E]">
             Floor Manager Workspace
           </span>
-          <span className="text-slate-600">
+          <span className="text-slate-600 font-tabular">
             <strong className="text-slate-900">{moveFirstStacks.length}</strong> active{' '}
-            <span className="font-semibold text-amber-800">MOVE FIRST</span> piles ·{' '}
+            <span className="font-semibold text-amber-700">MOVE FIRST</span> piles ·{' '}
             <strong className="text-amber-700">{pendingStacksCount}</strong> pending Senior Manager approval
           </span>
         </div>
@@ -56,16 +56,16 @@ export function RoleInsightsBar({
           <button
             type="button"
             onClick={onOpenInboundOutbound}
-            className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2.5 py-1 font-semibold text-blue-800 border border-blue-200 hover:bg-blue-100 cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-xl bg-[#1A171A] px-3 py-1 font-display font-semibold text-white hover:bg-slate-800 cursor-pointer"
           >
-            <Truck className="h-3.5 w-3.5" aria-hidden="true" />
+            <Truck className="h-3.5 w-3.5 text-[#E879F9]" aria-hidden="true" />
             <span>Inbound &amp; Outbound</span>
           </button>
           {urgentExpiries[0] && (
             <button
               type="button"
               onClick={() => onSelectStack(urgentExpiries[0].id)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-2.5 py-1 font-semibold text-amber-900 border border-amber-200 hover:bg-amber-100 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 px-2.5 py-1 font-display font-semibold text-amber-900 border border-amber-200 hover:bg-amber-100 transition-colors cursor-pointer"
             >
               <AlertTriangle className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
               <span>
@@ -80,12 +80,12 @@ export function RoleInsightsBar({
 
   if (role === 'senior_manager') {
     return (
-      <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-3.5 py-2.5 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-md bg-indigo-100 px-2 py-0.5 font-bold text-indigo-900 border border-indigo-200">
+          <span className="rounded-lg bg-[#1A171A] px-2.5 py-0.5 font-display font-bold text-[#D9F93E]">
             Senior Manager Authority
           </span>
-          <span className="text-slate-700 font-medium">
+          <span className="text-slate-700 font-medium font-tabular">
             {pendingCount > 0
               ? `${pendingCount} pending change${pendingCount === 1 ? '' : 's'} require approval`
               : 'All floor changes authorised'}
@@ -94,7 +94,7 @@ export function RoleInsightsBar({
         <button
           type="button"
           onClick={onOpenApprovals}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 font-bold text-slate-950 hover:bg-amber-400 cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#D9F93E] px-3.5 py-1.5 font-display font-bold text-[#1A171A] hover:brightness-95 cursor-pointer"
         >
           <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Review Approval Queue ({pendingCount})</span>

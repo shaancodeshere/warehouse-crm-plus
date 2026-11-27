@@ -38,12 +38,12 @@ export function InventoryLedger({
   return (
     <section className="space-y-3" aria-label="FIFO Inventory Ledger and SKU Catalogue">
       {/* Collapsible 26-SKU Colour & Case Dimension Legend */}
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-2xs overflow-hidden">
+      <div className="rounded-2xl border border-slate-200/80 bg-white shadow-xs overflow-hidden">
         <button
           type="button"
           onClick={() => setShowCatalogue((v) => !v)}
           aria-expanded={showCatalogue}
-          className="w-full flex items-center justify-between px-4 py-2.5 text-left text-xs font-bold text-slate-800 hover:bg-slate-50 cursor-pointer"
+          className="w-full flex items-center justify-between px-4 py-3 text-left text-xs font-display font-bold text-[#1A171A] hover:bg-[#F3F4F6]/60 cursor-pointer"
         >
           <span>
             Product Catalogue (26 SKUs) &amp; Case Footprint Reference
