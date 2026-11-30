@@ -8,6 +8,7 @@ import {
   ShieldAlert,
   TrendingUp,
   Truck,
+  X,
 } from 'lucide-react';
 import { getSkuFillHsl, SKU_MAP } from '@/lib/catalogue';
 import { formatPlainDate, getTodayPlainDate } from '@/lib/dates';
@@ -68,6 +69,8 @@ export function DamagedPiecesPage({
   const [reportedDate, setReportedDate] = useState(() => getTodayPlainDate());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedRecord, setSelectedRecord] =
+    useState<DamagedPieceRecord | null>(null);
 
   const activeLoad =
     loads.find((l) => l.id === selectedLoadId) ?? loads[0] ?? null;
@@ -184,16 +187,16 @@ export function DamagedPiecesPage({
   return (
     <section aria-label="Damaged Pieces Quarantine" className="space-y-4">
       {/* Header */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl border border-[#E5E7EB] bg-white dark:border-[#332F33] dark:bg-[#262326] p-5 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1A171A] text-[#D9F93E]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D9F93E] text-[#1A171A]">
             <PackageX className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="font-display text-lg font-bold text-[#1A171A]">
+            <h2 className="font-display text-lg font-bold text-[#1A171A] dark:text-[#F9FAFB]">
               Damaged Pieces &amp; Case Equivalent Monitor
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF]">
               Loose damaged bottles linked strictly to registered inbound loads — sellable floor stacks remain intact.
             </p>
           </div>
@@ -207,7 +210,7 @@ export function DamagedPiecesPage({
               setShowEntryForm(true);
               window.requestAnimationFrame(() => loadSelectRef.current?.focus());
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1A171A] px-4 py-2 text-xs font-display font-bold text-[#D9F93E] hover:bg-slate-800 disabled:opacity-45 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#D9F93E] px-4 py-2 text-xs font-display font-bold text-[#1A171A] hover:brightness-95 disabled:opacity-45 cursor-pointer"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Log Damaged Pieces</span>
@@ -218,30 +221,30 @@ export function DamagedPiecesPage({
       {/* 3 KPI Cards: Total Damaged Bottles, Damaged Case Equivalent, Top Damage Pattern */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* KPI 1: Total Damaged Bottles */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs text-slate-500 font-display font-bold uppercase tracking-wider">
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white dark:border-[#332F33] dark:bg-[#262326] p-5 shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-xs text-[#4B5563] dark:text-[#9CA3AF] font-display font-bold uppercase tracking-wider">
             <span>Total Damaged Bottles</span>
             <PackageX className="h-4 w-4 text-rose-500" aria-hidden="true" />
           </div>
           <div className="mt-2 flex items-baseline gap-2 font-tabular">
-            <span className="font-display text-3xl font-bold text-rose-700">
+            <span className="font-display text-3xl font-bold text-rose-700 dark:text-rose-400">
               {totalPieces.toLocaleString()}
             </span>
-            <span className="text-xs font-medium text-slate-500">
+            <span className="text-xs font-medium text-[#4B5563] dark:text-[#9CA3AF]">
               loose pieces across {records.length} logs
             </span>
           </div>
         </div>
 
         {/* KPI 2: Damaged Case Equivalent (with 20 / 24 / 25 toggle + Segmented Bar) */}
-        <div className="rounded-2xl border border-amber-200 bg-white p-5 shadow-xs flex flex-col justify-between gap-2.5">
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white dark:border-[#332F33] dark:bg-[#262326] p-5 shadow-xs flex flex-col justify-between gap-2.5">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-display font-bold text-[#1A171A] flex items-center gap-1.5 uppercase tracking-wider">
-              <Boxes className="h-4 w-4 text-amber-600" aria-hidden="true" />
+            <span className="font-display font-bold text-[#1A171A] dark:text-[#F9FAFB] flex items-center gap-1.5 uppercase tracking-wider">
+              <Boxes className="h-4 w-4 text-amber-600 dark:text-[#D9F93E]" aria-hidden="true" />
               Case Equivalent
             </span>
             <div
-              className="inline-flex rounded-xl border border-slate-200 bg-[#F3F4F6] p-0.5 text-[10px] font-display font-bold"
+              className="inline-flex rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] dark:border-[#332F33] dark:bg-[#1A171A] p-0.5 text-xs leading-tight font-display font-bold"
               role="group"
               aria-label="Bottles per Damaged Case Equivalent threshold"
             >
@@ -252,8 +255,8 @@ export function DamagedPiecesPage({
                   onClick={() => setCaseThreshold(t)}
                   className={`rounded-lg px-2 py-0.5 cursor-pointer transition-colors ${
                     caseThreshold === t
-                      ? 'bg-[#1A171A] text-[#D9F93E]'
-                      : 'text-slate-600 hover:bg-slate-200/70'
+                      ? 'bg-[#D9F93E] text-[#1A171A]'
+                      : 'text-[#4B5563] hover:bg-slate-200/70 dark:text-[#9CA3AF] dark:hover:bg-white/10'
                   }`}
                 >
                   {t}/c
@@ -262,10 +265,10 @@ export function DamagedPiecesPage({
             </div>
           </div>
           <div className="flex items-baseline justify-between gap-2 font-tabular">
-            <span className="font-display text-3xl font-bold text-[#1A171A]">
+            <span className="font-display text-3xl font-bold text-[#1A171A] dark:text-[#F9FAFB]">
               {equivalentFullCases} cases
             </span>
-            <span className="font-display text-xs font-semibold text-amber-700">
+            <span className="font-display text-xs font-semibold text-amber-700 dark:text-amber-300">
               +{equivalentRemainderPieces} loose ({(totalPieces / caseThreshold).toFixed(2)} eq)
             </span>
           </div>
@@ -279,7 +282,7 @@ export function DamagedPiecesPage({
         </div>
 
         {/* KPI 3: Top Damage Pattern */}
-        <div className="rounded-2xl border border-slate-200/80 bg-[#1A171A] text-white p-5 shadow-xs flex flex-col justify-between">
+        <div className="rounded-2xl border border-[#262326] bg-[#1A171A] text-white dark:border-[#332F33] dark:bg-[#262326] p-5 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs text-slate-400 font-display font-bold uppercase tracking-wider">
             <span>Top Damage Pattern</span>
             <TrendingUp className="h-4 w-4 text-[#D9F93E]" aria-hidden="true" />
@@ -295,7 +298,7 @@ export function DamagedPiecesPage({
                   {topDamagePattern.reason}
                 </span>
               </div>
-              <div className="text-[11px] font-tabular text-slate-300">
+              <div className="text-xs leading-snug font-tabular text-slate-300">
                 {topDamagePattern.pieces} pcs across {topDamagePattern.incidents}{' '}
                 {topDamagePattern.incidents === 1 ? 'report' : 'reports'}
               </div>
@@ -319,23 +322,23 @@ export function DamagedPiecesPage({
         {canWrite && showEntryForm && (
           <form
             onSubmit={handleSubmit}
-            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3 text-xs"
+            className="rounded-2xl border border-[#E5E7EB] bg-white dark:border-[#332F33] dark:bg-[#262326] p-4 shadow-xs space-y-3 text-xs"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <h3 className="text-sm font-bold text-slate-900">
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-[#332F33] pb-2">
+              <h3 className="font-display text-sm font-bold text-[#1A171A] dark:text-[#F9FAFB]">
                 Report Damaged Pieces
               </h3>
               <button
                 type="button"
                 onClick={() => setShowEntryForm(false)}
-                className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                className="text-xs leading-snug font-semibold text-[#4B5563] hover:text-[#1A171A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB] cursor-pointer"
               >
                 Hide
               </button>
             </div>
 
             {loads.length === 0 ? (
-              <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2 text-amber-950">
+              <div className="rounded-xl border border-amber-300 bg-amber-50 dark:border-amber-500/35 dark:bg-amber-500/15 p-3 space-y-2 text-amber-950 dark:text-amber-100">
                 <p className="font-medium">
                   No registered inbound loads found. Log an incoming supplier load before reporting
                   damaged bottles.
@@ -343,7 +346,7 @@ export function DamagedPiecesPage({
                 <button
                   type="button"
                   onClick={onGoToInbound}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 font-bold text-white hover:bg-blue-700 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#D9F93E] px-3 py-1.5 font-display font-bold text-[#1A171A] hover:brightness-95 cursor-pointer"
                 >
                   <Truck className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Go to Inbound Truck Loads</span>
@@ -352,7 +355,7 @@ export function DamagedPiecesPage({
             ) : (
               <>
                 <div>
-                  <label htmlFor="dmg-load" className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="dmg-load" className="block font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                     Registered Inbound Load (PO · Supplier · Date)
                   </label>
                   <select
@@ -365,7 +368,7 @@ export function DamagedPiecesPage({
                       const nextLoad = loads.find((l) => l.id === nextId);
                       setSelectedSku(nextLoad?.lineItems[0]?.sku ?? '');
                     }}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-semibold text-slate-900"
+                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] dark:border-[#332F33] dark:bg-[#1A171A] px-2.5 py-2 font-semibold text-[#1A171A] dark:text-[#F9FAFB]"
                   >
                     {loads.map((load) => (
                       <option key={load.id} value={load.id}>
@@ -376,14 +379,14 @@ export function DamagedPiecesPage({
                 </div>
 
                 <div>
-                  <label htmlFor="dmg-sku" className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="dmg-sku" className="block font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                     SKU (From Selected Inbound Load)
                   </label>
                   <select
                     id="dmg-sku"
                     value={effectiveSku}
                     onChange={(e) => setSelectedSku(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono font-semibold text-slate-900"
+                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] dark:border-[#332F33] dark:bg-[#1A171A] px-2.5 py-2 font-tabular font-semibold text-[#1A171A] dark:text-[#F9FAFB]"
                   >
                     {loadSkus.map((item) => (
                       <option key={item.sku} value={item.sku}>
@@ -394,7 +397,7 @@ export function DamagedPiecesPage({
                 </div>
 
                 <div>
-                  <label htmlFor="dmg-pieces" className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="dmg-pieces" className="block font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                     Damaged Single Pieces / Bottles
                   </label>
                   <input
@@ -407,19 +410,19 @@ export function DamagedPiecesPage({
                     onChange={(e) =>
                       setDamagedPieces(Math.max(1, Number(e.target.value) || 1))
                     }
-                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono font-bold text-rose-700"
+                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] dark:border-[#332F33] dark:bg-[#1A171A] px-2.5 py-1.5 font-tabular font-bold text-rose-700 dark:text-rose-400"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="dmg-reason" className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="dmg-reason" className="block font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                     Damage Reason
                   </label>
                   <select
                     id="dmg-reason"
                     value={reason}
                     onChange={(e) => setReason(e.target.value as DamageReason)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-semibold text-slate-900"
+                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] dark:border-[#332F33] dark:bg-[#1A171A] px-2.5 py-2 font-semibold text-[#1A171A] dark:text-[#F9FAFB]"
                   >
                     {DAMAGE_REASONS.map((r) => (
                       <option key={r} value={r}>
@@ -430,7 +433,7 @@ export function DamagedPiecesPage({
                 </div>
 
                 <div>
-                  <label htmlFor="dmg-notes" className="block font-semibold text-slate-700 mb-1">
+                  <label htmlFor="dmg-notes" className="block font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                     Notes
                   </label>
                   <textarea
@@ -439,21 +442,21 @@ export function DamagedPiecesPage({
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="e.g. Bottles leaked near tailgate during unloading"
-                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-slate-900"
+                    className="w-full rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] dark:border-[#332F33] dark:bg-[#1A171A] px-2.5 py-1.5 text-[#1A171A] dark:text-[#F9FAFB] placeholder:text-[#4B5563] dark:placeholder:text-[#9CA3AF]"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <span className="block font-semibold text-slate-700 mb-1">
+                    <span className="block font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                       Reported By
                     </span>
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-medium text-slate-700 truncate">
+                    <div className="rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] dark:border-[#332F33] dark:bg-[#1A171A] px-2.5 py-1.5 font-medium text-[#1A171A] dark:text-[#F9FAFB] truncate">
                       {actorDisplayName}
                     </div>
                   </div>
                   <div>
-                    <label htmlFor="dmg-date" className="block font-semibold text-slate-700 mb-1">
+                    <label htmlFor="dmg-date" className="block font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                       Date
                     </label>
                     <input
@@ -462,13 +465,13 @@ export function DamagedPiecesPage({
                       required
                       value={reportedDate}
                       onChange={(e) => setReportedDate(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-slate-900"
+                      className="w-full rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] dark:border-[#332F33] dark:bg-[#1A171A] px-2.5 py-1.5 font-tabular text-[#1A171A] dark:text-[#F9FAFB]"
                     />
                   </div>
                 </div>
 
                 {error && (
-                  <p className="rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-2 text-[11px] font-medium text-rose-700">
+                  <p className="rounded-lg bg-rose-50 border border-rose-200 dark:bg-rose-500/15 dark:border-rose-500/40 px-2.5 py-2 text-xs leading-snug font-medium text-rose-700 dark:text-rose-200">
                     {error}
                   </p>
                 )}
@@ -476,7 +479,7 @@ export function DamagedPiecesPage({
                 <button
                   type="submit"
                   disabled={saving || !activeLoad || !effectiveSku}
-                  className="w-full rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
+                  className="w-full rounded-xl bg-[#D9F93E] px-3 py-2.5 text-xs font-display font-bold text-[#1A171A] hover:brightness-95 disabled:opacity-50 cursor-pointer"
                 >
                   {saving ? 'Saving...' : 'Log Damaged Pieces'}
                 </button>
@@ -488,29 +491,31 @@ export function DamagedPiecesPage({
         <div className="space-y-4 text-xs">
           {/* Summary by SKU and Reason */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-2.5">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+            <div className="rounded-2xl border border-[#E5E7EB] bg-white dark:border-[#332F33] dark:bg-[#262326] p-4 shadow-xs space-y-2.5">
+              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-[#1A171A] dark:text-[#F9FAFB]">
                 Damaged Pieces by SKU
               </h3>
               {skuSummary.length === 0 ? (
-                <p className="text-slate-500 py-3">No damaged SKUs logged yet.</p>
+                <p className="text-[#4B5563] dark:text-[#9CA3AF] py-3">
+                  No damaged SKUs logged yet.
+                </p>
               ) : (
                 <table className="w-full text-left border-collapse">
-                  <thead className="border-b border-slate-200 text-[10px] uppercase text-slate-500">
+                  <thead className="border-b border-[#E5E7EB] dark:border-[#332F33] text-xs leading-tight uppercase text-[#4B5563] dark:text-[#9CA3AF]">
                     <tr>
                       <th className="py-1.5">SKU</th>
                       <th className="py-1.5 text-right">Damaged Bottles</th>
                       <th className="py-1.5 text-right">Case Eq. ({caseThreshold}/c)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#332F33]">
                     {skuSummary.map((row) => {
                       const def = SKU_MAP[row.sku];
                       return (
                         <tr key={row.sku}>
                           <td className="py-1.5">
                             <span
-                              className="rounded px-1.5 py-0.5 font-mono text-[10px] font-bold border"
+                              className="rounded px-1.5 py-0.5 font-tabular text-xs leading-tight font-bold border"
                               style={{
                                 backgroundColor: def ? getSkuFillHsl(def) : '#64748b',
                                 color: def?.textColor ?? '#ffffff',
@@ -520,10 +525,10 @@ export function DamagedPiecesPage({
                               {row.sku}
                             </span>
                           </td>
-                          <td className="py-1.5 text-right font-mono font-bold text-rose-700">
+                          <td className="py-1.5 text-right font-tabular font-bold text-rose-700 dark:text-rose-400">
                             {row.pieces} pcs
                           </td>
-                          <td className="py-1.5 text-right font-mono text-slate-700">
+                          <td className="py-1.5 text-right font-tabular text-[#4B5563] dark:text-[#9CA3AF]">
                             {(row.pieces / caseThreshold).toFixed(2)} eq
                           </td>
                         </tr>
@@ -534,21 +539,25 @@ export function DamagedPiecesPage({
               )}
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-2.5">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+            <div className="rounded-2xl border border-[#E5E7EB] bg-white dark:border-[#332F33] dark:bg-[#262326] p-4 shadow-xs space-y-2.5">
+              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-[#1A171A] dark:text-[#F9FAFB]">
                 Damaged Pieces by Reason
               </h3>
               {reasonSummary.length === 0 ? (
-                <p className="text-slate-500 py-3">No damage reasons logged yet.</p>
+                <p className="text-[#4B5563] dark:text-[#9CA3AF] py-3">
+                  No damage reasons logged yet.
+                </p>
               ) : (
                 <ul className="space-y-1.5">
                   {reasonSummary.map(([rName, count]) => (
                     <li
                       key={rName}
-                      className="flex items-center justify-between rounded-lg bg-slate-50 border border-slate-200 px-3 py-1.5"
+                      className="flex items-center justify-between rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] px-3 py-1.5"
                     >
-                      <span className="font-medium text-slate-800">{rName}</span>
-                      <span className="font-mono font-bold text-rose-700">
+                      <span className="font-medium text-[#1A171A] dark:text-[#F9FAFB]">
+                        {rName}
+                      </span>
+                      <span className="font-tabular font-bold text-rose-700 dark:text-rose-400">
                         {count} pcs
                       </span>
                     </li>
@@ -559,25 +568,25 @@ export function DamagedPiecesPage({
           </div>
 
           {/* Quarantine Log Table */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-2.5">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white dark:border-[#332F33] dark:bg-[#262326] p-4 shadow-xs space-y-2.5">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">
+              <h3 className="font-display text-sm font-bold text-[#1A171A] dark:text-[#F9FAFB]">
                 Damaged Quarantine Log ({records.length})
               </h3>
-              <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+              <span className="inline-flex items-center gap-1 text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF]">
                 <ShieldAlert className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
                 Traceable to Inbound POs
               </span>
             </div>
 
             {records.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-slate-500">
+              <div className="rounded-xl border border-dashed border-[#E5E7EB] dark:border-[#332F33] p-6 text-center text-[#4B5563] dark:text-[#9CA3AF]">
                 No damaged pieces recorded yet.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
-                  <thead className="bg-slate-50 text-[10px] font-semibold uppercase text-slate-500 border-b border-slate-200">
+                  <thead className="bg-[#F3F4F6] dark:bg-[#1A171A] text-xs leading-tight font-display font-semibold uppercase text-[#4B5563] dark:text-[#9CA3AF] border-b border-[#E5E7EB] dark:border-[#332F33]">
                     <tr>
                       <th className="px-3 py-2">Date</th>
                       <th className="px-3 py-2">Inbound Load</th>
@@ -587,18 +596,23 @@ export function DamagedPiecesPage({
                       <th className="px-3 py-2">Reported By</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#332F33]">
                     {records.map((r) => (
-                      <tr key={r.id} className="hover:bg-slate-50">
-                        <td className="px-3 py-2 font-mono text-slate-600">
+                      <tr
+                        key={r.id}
+                        onClick={() => setSelectedRecord(r)}
+                        className="hover:bg-[#F3F4F6]/80 dark:hover:bg-white/[0.05] cursor-pointer transition-colors"
+                        title="Click to open incident glass detail pop-up"
+                      >
+                        <td className="px-3 py-2 font-tabular text-[#4B5563] dark:text-[#9CA3AF]">
                           {formatPlainDate(r.reportedDate)}
                         </td>
-                        <td className="px-3 py-2 font-mono text-slate-800">
+                        <td className="px-3 py-2 font-tabular text-[#1A171A] dark:text-[#F9FAFB]">
                           {r.poNumber ? (
                             <>
                               <strong>PO {r.poNumber}</strong>
                               {r.supplier && (
-                                <div className="text-[10px] font-sans text-slate-500">
+                                <div className="text-xs leading-tight font-sans text-[#4B5563] dark:text-[#9CA3AF]">
                                   {r.supplier}
                                 </div>
                               )}
@@ -607,19 +621,23 @@ export function DamagedPiecesPage({
                             <span>{r.sourcePileId ?? r.loadId}</span>
                           )}
                         </td>
-                        <td className="px-3 py-2 font-mono font-bold text-slate-900">
+                        <td className="px-3 py-2 font-tabular font-bold text-[#1A171A] dark:text-[#F9FAFB]">
                           {r.sku}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono font-bold text-rose-700">
+                        <td className="px-3 py-2 text-right font-tabular font-bold text-rose-700 dark:text-rose-400">
                           {r.damagedPieces} pcs
                         </td>
                         <td className="px-3 py-2">
-                          <div className="font-semibold text-slate-900">{r.reason}</div>
+                          <div className="font-semibold text-[#1A171A] dark:text-[#F9FAFB]">
+                            {r.reason}
+                          </div>
                           {r.notes && (
-                            <div className="text-[11px] text-slate-500">{r.notes}</div>
+                            <div className="text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF]">
+                              {r.notes}
+                            </div>
                           )}
                         </td>
-                        <td className="px-3 py-2 text-[11px] text-slate-600">
+                        <td className="px-3 py-2 text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF]">
                           {r.reportedBy}
                         </td>
                       </tr>
@@ -631,6 +649,102 @@ export function DamagedPiecesPage({
           </div>
         </div>
       </div>
+
+      {/* Floating Glassmorphic Damaged Incident Detail Pop-Up */}
+      {selectedRecord && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="damaged-detail-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedRecord(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 glass-backdrop"
+        >
+          <div className="w-full max-w-lg rounded-[28px] glass-surface p-6 space-y-4 text-[#1A171A] dark:text-[#F9FAFB]">
+            <div className="flex items-start justify-between gap-3 border-b border-white/25 dark:border-white/15 pb-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#D9F93E] text-[#1A171A]">
+                  <PackageX className="h-4.5 w-4.5" aria-hidden="true" />
+                </span>
+                <div>
+                  <h3
+                    id="damaged-detail-title"
+                    className="font-display text-base font-bold"
+                  >
+                    Damaged Incident Detail · {selectedRecord.sku}
+                  </h3>
+                  <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] font-tabular">
+                    {formatPlainDate(selectedRecord.reportedDate)} · PO {selectedRecord.poNumber}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedRecord(null)}
+                aria-label="Close damaged incident detail"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl glass-pill text-[#4B5563] hover:text-[#1A171A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB] cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="rounded-2xl glass-pill p-3.5">
+                <span className="text-[#4B5563] dark:text-[#9CA3AF] block">
+                  Damaged Pieces
+                </span>
+                <strong className="font-display text-xl font-bold text-rose-700 dark:text-rose-400 font-tabular">
+                  {selectedRecord.damagedPieces} bottles
+                </strong>
+              </div>
+              <div className="rounded-2xl glass-pill p-3.5">
+                <span className="text-[#4B5563] dark:text-[#9CA3AF] block">
+                  Case Eq. ({caseThreshold}/c)
+                </span>
+                <strong className="font-display text-xl font-bold font-tabular">
+                  {(selectedRecord.damagedPieces / caseThreshold).toFixed(2)} eq
+                </strong>
+              </div>
+            </div>
+
+            <div className="rounded-2xl glass-pill p-4 space-y-2 text-xs">
+              <div className="flex justify-between gap-2">
+                <span className="text-[#4B5563] dark:text-[#9CA3AF]">Supplier:</span>
+                <strong className="text-right">{selectedRecord.supplier ?? '—'}</strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#4B5563] dark:text-[#9CA3AF]">Damage Reason:</span>
+                <strong className="text-right text-rose-700 dark:text-rose-300">
+                  {selectedRecord.reason}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#4B5563] dark:text-[#9CA3AF]">Reported By:</span>
+                <strong className="text-right">{selectedRecord.reportedBy}</strong>
+              </div>
+              {selectedRecord.notes && (
+                <div className="pt-2 border-t border-white/25 dark:border-white/15">
+                  <span className="text-[#4B5563] dark:text-[#9CA3AF] block mb-0.5">
+                    Notes:
+                  </span>
+                  <p className="leading-relaxed">{selectedRecord.notes}</p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end pt-1">
+              <button
+                type="button"
+                onClick={() => setSelectedRecord(null)}
+                className="min-h-[44px] rounded-2xl bg-[#D9F93E] px-5 py-2 text-xs font-display font-bold text-[#1A171A] hover:brightness-95 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import {
   AlertTriangle,
@@ -22,6 +22,7 @@ import {
 import { FloorMapSideView } from '@/components/FloorMapSideView';
 import { InboundOutboundPage } from '@/components/InboundOutboundPage';
 import { InventoryLedger } from '@/components/InventoryLedger';
+import { LoadingScreen } from '@/components/LoadingScreen';
 import { RoleInsightsBar } from '@/components/RoleInsightsBar';
 import { Sidebar } from '@/components/Sidebar';
 import { StackInspectorPanel } from '@/components/StackInspectorPanel';
@@ -118,8 +119,64 @@ function suggestGridForTotalCases(totalCases: number): {
   };
 }
 
+const THEME_STORAGE_KEY = 'warehouse-theme-v1';
+const THEME_EVENT_NAME = 'warehouse-theme-change';
+
+function subscribeTheme(callback: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const onStorage = (e: StorageEvent) => {
+    if (!e.key || e.key === THEME_STORAGE_KEY) callback();
+  };
+  window.addEventListener('storage', onStorage);
+  window.addEventListener(THEME_EVENT_NAME, callback);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener(THEME_EVENT_NAME, callback);
+  };
+}
+
+function getThemeSnapshot(): 'light' | 'dark' {
+  if (typeof window === 'undefined') return 'light';
+  try {
+    return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark'
+      ? 'dark'
+      : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+function getServerThemeSnapshot(): 'light' | 'dark' {
+  return 'light';
+}
+
 export default function WarehousePlatformPage() {
+  const theme = useSyncExternalStore(
+    subscribeTheme,
+    getThemeSnapshot,
+    getServerThemeSnapshot
+  );
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-theme', theme);
+    root.classList.toggle('dark', theme === 'dark');
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, next);
+      window.dispatchEvent(new Event(THEME_EVENT_NAME));
+    } catch {
+      const root = document.documentElement;
+      root.setAttribute('data-theme', next);
+      root.classList.toggle('dark', next === 'dark');
+    }
+  };
+
   const [authReady, setAuthReady] = useState(false);
+  const [loadingAnimComplete, setLoadingAnimComplete] = useState(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [needsProfileSetup, setNeedsProfileSetup] = useState(false);
@@ -138,8 +195,7 @@ export default function WarehousePlatformPage() {
   const [floorViewMode, setFloorViewMode] = useState<FloorMapViewMode>('top');
   const [inboundOutboundTab, setInboundOutboundTab] =
     useState<InboundOutboundTab>('dock');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Live Firestore Data
   const [stacks, setStacks] = useState<WarehouseStack[]>([]);
@@ -956,41 +1012,15 @@ export default function WarehousePlatformPage() {
     );
   }
 
-  if (!authReady) {
-    return (
-      <main className="min-h-dvh flex items-center justify-center bg-slate-100">
-        <div className="rounded-2xl border border-slate-200 bg-white px-6 py-4 text-sm font-semibold text-slate-700 shadow-xs">
-          Connecting to Firebase Auth &amp; Firestore...
-        </div>
-      </main>
-    );
-  }
-
-  if (!authUser || needsProfileSetup || !actualUser) {
-    return (
-      <AuthScreen
-        pendingProfileUser={needsProfileSetup ? authUser : null}
-        onProfileCreated={(profile) => {
-          setUserProfile(profile);
-          setNeedsProfileSetup(false);
-        }}
-        onSignOut={handleSignOut}
-      />
-    );
-  }
-
-  const actorDisplayName = actorContext
-    ? formatActorAttribution(actorContext).actorName
-    : actualUser.name;
+  const actorDisplayName =
+    actualUser && actorContext
+      ? formatActorAttribution(actorContext).actorName
+      : (actualUser?.name ?? '');
 
   const showFloorMapSideInspector =
     resolvedPage === 'floor_map' &&
     ((ghost !== null && ghost.mode === 'add' && ghostValidation !== null) ||
-      (selectedStack !== null && ghost === null) ||
-      (showApprovalDrawer &&
-        effectiveRole === 'senior_manager' &&
-        ghost === null &&
-        selectedStack === null));
+      (selectedStack !== null && ghost === null));
 
   const moveFirstAlertsCount = computedStacks.filter((s) => s.moveFirst).length;
   const nearExpiryCount = computedStacks.filter((s) => {
@@ -999,13 +1029,32 @@ export default function WarehousePlatformPage() {
     return (exp.getTime() - today.getTime()) / (1000 * 60 * 60 * 24) <= 30;
   }).length;
 
+  const showLoadingScreen = !authReady || !loadingAnimComplete;
+
   return (
-    <div
-      className={`min-h-dvh flex transition-colors ${
-        resolvedPage === 'inbound_outbound' ? 'bg-[#121012]' : 'bg-[#F3F4F6]'
-      }`}
-    >
+    <>
+      <LoadingScreen
+        visible={showLoadingScreen}
+        theme={theme}
+        onSequenceComplete={() => setLoadingAnimComplete(true)}
+      />
+
+      {showLoadingScreen ? (
+        <main className="min-h-dvh bg-[#F3F4F6] dark:bg-[#1A171A]" />
+      ) : !authUser || needsProfileSetup || !actualUser ? (
+        <AuthScreen
+          pendingProfileUser={needsProfileSetup ? authUser : null}
+          onProfileCreated={(profile) => {
+            setUserProfile(profile);
+            setNeedsProfileSetup(false);
+          }}
+          onSignOut={handleSignOut}
+        />
+      ) : (
+        <div className="min-h-dvh flex bg-[#F3F4F6] text-[#1A171A] dark:bg-[#1A171A] dark:text-[#F9FAFB] transition-colors">
       <Sidebar
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
         activePage={resolvedPage}
         floorViewMode={floorViewMode}
         inboundOutboundTab={inboundOutboundTab}
@@ -1025,15 +1074,13 @@ export default function WarehousePlatformPage() {
           setActivePage('inbound_outbound');
           setInboundOutboundTab(tab);
         }}
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
         effectiveRole={effectiveRole}
         actualUser={actualUser}
         impersonatedStaff={impersonatedStaff}
         pendingApprovalCount={pendingApprovalCount}
         floorCoveragePct={summary.coveragePct}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
         onSignOut={handleSignOut}
         onOpenRegisterStaff={() => setRegisterStaffOpen(true)}
       />
@@ -1044,7 +1091,8 @@ export default function WarehousePlatformPage() {
           impersonatedStaff={impersonatedStaff}
           effectiveRole={effectiveRole}
           activePage={resolvedPage}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={() => setSidebarOpen((v) => !v)}
           onOpenEasySwitch={() => setEasySwitchStep('select_staff')}
           onExitEasySwitch={() => {
             if (actualUser && impersonatedStaff) {
@@ -1065,10 +1113,6 @@ export default function WarehousePlatformPage() {
           onAddStackClick={() => handleStartAddStack()}
           onOpenApprovalsClick={() => {
             if (effectiveRole !== 'senior_manager') return;
-            setActivePage('floor_map');
-            setFloorViewMode('top');
-            setGhost(null);
-            setSelectedStackId(null);
             setShowApprovalDrawer((v) => !v);
           }}
           onExportJson={handleExportJson}
@@ -1079,7 +1123,7 @@ export default function WarehousePlatformPage() {
           pendingApprovalCount={pendingApprovalCount}
         />
 
-        <main className="mx-auto w-full max-w-[1600px] flex-1 px-3 py-4 sm:px-6 space-y-4">
+        <main className="mx-auto w-full max-w-[1800px] flex-1 px-3 py-4 sm:px-6 2xl:px-10 space-y-4">
           {(syncError || seedingStatus) && (
             <div
               className={`rounded-xl border px-3.5 py-2 text-xs font-medium ${
@@ -1143,14 +1187,14 @@ export default function WarehousePlatformPage() {
                 onOpenInboundOutbound={() => setActivePage('inbound_outbound')}
               />
 
-              {/* Keep fixed 2-column layout on desktop so clicking a stack never resizes/zooms the floor map */}
-              <div className="grid gap-4 items-start grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px]">
+              {/* Keep fixed 2-column layout on XL+ desktop/TV so clicking a stack never resizes/zooms the floor map; stacks below cleanly on Mobile & Tablet */}
+              <div className="grid gap-4 items-start grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px]">
                 <div className="min-w-0 space-y-4">
                   {/* Frosted Glassmorphic Left Filter & Alert Overlay */}
-                  <div className="rounded-2xl backdrop-blur-md bg-white/80 border border-white shadow-md p-3.5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+                  <div className="rounded-[28px] glass-surface p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-display font-bold uppercase tracking-wider text-slate-500 mr-1">
-                        <Filter className="h-3.5 w-3.5 text-[#1A171A]" />
+                      <span className="inline-flex items-center gap-1 text-xs font-display font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#9CA3AF] mr-1">
+                        <Filter className="h-3.5 w-3.5 text-[#1A171A] dark:text-[#D9F93E]" />
                         Zone:
                       </span>
                       {(['All', ...STOCKABLE_ZONES.map((z) => z.id)] as const).map(
@@ -1159,10 +1203,10 @@ export default function WarehousePlatformPage() {
                             key={zId}
                             type="button"
                             onClick={() => setZoneFilter(zId)}
-                            className={`rounded-xl px-2.5 py-1 text-xs font-display font-bold transition-colors ${
+                            className={`min-h-[40px] rounded-2xl px-3 py-1.5 text-xs font-display font-bold transition-colors cursor-pointer ${
                               zoneFilter === zId
-                                ? 'bg-[#1A171A] text-[#D9F93E]'
-                                : 'bg-[#F3F4F6] text-slate-600 hover:bg-slate-200'
+                                ? 'bg-[#D9F93E] text-[#1A171A]'
+                                : 'glass-pill text-[#4B5563] hover:text-[#1A171A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB]'
                             }`}
                           >
                             {zId === 'All' ? 'All Zones' : `Zone ${zId}`}
@@ -1171,19 +1215,19 @@ export default function WarehousePlatformPage() {
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-tabular">
-                      <span className="inline-flex items-center gap-1 rounded-xl bg-amber-50 border border-amber-200 px-2.5 py-1 font-display font-bold text-amber-800">
-                        <Boxes className="h-3 w-3" />
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-tabular">
+                      <span className="inline-flex items-center gap-1 rounded-2xl bg-amber-500/15 border border-amber-400/40 px-3 py-1.5 font-display font-bold text-amber-800 dark:text-amber-300">
+                        <Boxes className="h-3.5 w-3.5" />
                         {moveFirstAlertsCount} MOVE FIRST
                       </span>
                       {nearExpiryCount > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-xl bg-rose-50 border border-rose-200 px-2.5 py-1 font-display font-bold text-rose-700">
-                          <AlertTriangle className="h-3 w-3" />
+                        <span className="inline-flex items-center gap-1 rounded-2xl bg-rose-500/15 border border-rose-400/40 px-3 py-1.5 font-display font-bold text-rose-700 dark:text-rose-300">
+                          <AlertTriangle className="h-3.5 w-3.5" />
                           {nearExpiryCount} ≤30d expiry
                         </span>
                       )}
                       {pendingApprovalCount > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-xl bg-[#D9F93E]/70 border border-[#1A171A]/20 px-2.5 py-1 font-display font-bold text-[#1A171A]">
+                        <span className="inline-flex items-center gap-1 rounded-2xl bg-[#D9F93E] px-3 py-1.5 font-display font-bold text-[#1A171A]">
                           {pendingApprovalCount} pending queue
                         </span>
                       )}
@@ -1192,7 +1236,7 @@ export default function WarehousePlatformPage() {
 
                   {/* Brand Quick Pills (when needed alongside Zone filters) */}
                   <div className="flex flex-wrap items-center gap-1.5 px-1">
-                    <span className="text-[11px] font-display font-semibold text-slate-500 mr-1">
+                    <span className="text-xs font-display font-semibold text-[#4B5563] dark:text-[#9CA3AF] mr-1">
                       Brand Overlay:
                     </span>
                     {(['All', ...BRANDS] as const).map((brand) => (
@@ -1200,10 +1244,10 @@ export default function WarehousePlatformPage() {
                         key={brand}
                         type="button"
                         onClick={() => setBrandFilter(brand)}
-                        className={`rounded-lg px-2 py-0.5 text-[11px] font-display font-semibold transition-colors ${
+                        className={`min-h-[36px] rounded-2xl px-3 py-1 text-xs font-display font-semibold transition-colors cursor-pointer ${
                           brandFilter === brand
-                            ? 'bg-[#D9F93E] text-[#1A171A] border border-[#1A171A]/20'
-                            : 'bg-white/70 text-slate-600 border border-slate-200 hover:bg-white'
+                            ? 'bg-[#D9F93E] text-[#1A171A] border border-[#D9F93E] font-bold'
+                            : 'glass-pill text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#1A171A] dark:hover:text-[#F9FAFB]'
                         }`}
                       >
                         {brand}
@@ -1260,7 +1304,7 @@ export default function WarehousePlatformPage() {
                   {/* Floating Below-Canvas Switcher Bar: Top View | Side View */}
                   <div className="flex items-center justify-center">
                     <div
-                      className="inline-flex items-center gap-1 rounded-2xl backdrop-blur-md bg-white/85 border border-white shadow-lg p-1.5"
+                      className="inline-flex items-center gap-1.5 rounded-[28px] glass-surface p-1.5"
                       role="tablist"
                       aria-label="Floor Map View Perspective"
                     >
@@ -1272,13 +1316,13 @@ export default function WarehousePlatformPage() {
                           setSideHoverStackId(null);
                           setFloorViewMode('top');
                         }}
-                        className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-display font-bold transition-all ${
+                        className={`min-h-[44px] inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-display font-bold transition-all cursor-pointer ${
                           floorViewMode === 'top'
-                            ? 'bg-[#1A171A] text-[#D9F93E] shadow-xs'
-                            : 'text-slate-600 hover:bg-slate-100 hover:text-[#1A171A]'
+                            ? 'bg-[#D9F93E] text-[#1A171A] shadow-xs'
+                            : 'text-[#4B5563] hover:text-[#1A171A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB]'
                         }`}
                       >
-                        <LayoutGrid className="h-3.5 w-3.5" />
+                        <LayoutGrid className="h-4 w-4" />
                         Top View (2D Plan)
                       </button>
                       <button
@@ -1289,13 +1333,13 @@ export default function WarehousePlatformPage() {
                           setGhost(null);
                           setFloorViewMode('side');
                         }}
-                        className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-display font-bold transition-all ${
+                        className={`min-h-[44px] inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-display font-bold transition-all cursor-pointer ${
                           floorViewMode === 'side'
-                            ? 'bg-[#1A171A] text-[#D9F93E] shadow-xs'
-                            : 'text-slate-600 hover:bg-slate-100 hover:text-[#1A171A]'
+                            ? 'bg-[#D9F93E] text-[#1A171A] shadow-xs'
+                            : 'text-[#4B5563] hover:text-[#1A171A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB]'
                         }`}
                       >
-                        <Layers className="h-3.5 w-3.5" />
+                        <Layers className="h-4 w-4" />
                         Side View (Rack Tiers)
                       </button>
                     </div>
@@ -1380,61 +1424,40 @@ export default function WarehousePlatformPage() {
                   />
                 )}
 
-                {!ghost &&
-                  !selectedStack &&
-                  showApprovalDrawer &&
-                  effectiveRole === 'senior_manager' && (
-                    <ApprovalQueuePanel
-                      requests={approvalRequests}
-                      canApprove={true}
-                      onClose={() => {
-                        setHighlightedStackId(null);
-                        setShowApprovalDrawer(false);
-                      }}
-                      onHighlightStack={(stackId) => {
-                        setHighlightedStackId((curr) =>
-                          curr === stackId ? null : stackId
-                        );
-                      }}
-                      onApprove={handleApproveRequest}
-                      onReject={handleRejectRequest}
-                    />
-                  )}
-
                 {!showFloorMapSideInspector && (
                   <aside
                     aria-label="Floor Inspector Placeholder"
-                    className="hidden lg:flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs text-xs text-slate-600 lg:sticky lg:top-[152px]"
+                    className="hidden xl:flex flex-col gap-3 rounded-[28px] glass-surface p-5 text-xs text-[#4B5563] dark:text-[#9CA3AF] xl:sticky xl:top-[152px]"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1A171A] text-[#D9F93E]">
-                        <MapPin className="h-3.5 w-3.5" />
+                      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#D9F93E] text-[#1A171A]">
+                        <MapPin className="h-4 w-4" />
                       </span>
-                      <h2 className="font-display text-sm font-bold text-[#1A171A]">
+                      <h2 className="font-display text-sm font-bold text-[#1A171A] dark:text-[#F9FAFB]">
                         Stack &amp; Tier Sheet
                       </h2>
                     </div>
-                    <p className="leading-relaxed text-slate-500">
+                    <p className="leading-relaxed text-[#4B5563] dark:text-[#9CA3AF]">
                       Click any stack in Top View (or hover/click a bay in Side View) to inspect
                       layer-by-layer bottle counts, adjust dimensions, dispatch FIFO stock, or
                       drag-and-drop position.
                     </p>
-                    <div className="rounded-xl border border-slate-200 bg-[#F3F4F6] p-3 space-y-1.5 text-[11px] font-tabular">
+                    <div className="rounded-2xl glass-pill p-3.5 space-y-2 text-xs font-tabular">
                       <div className="flex justify-between">
                         <span>Total Floor Area:</span>
-                        <strong className="font-display text-[#1A171A]">
+                        <strong className="font-display text-[#1A171A] dark:text-[#F9FAFB]">
                           {TOTAL_STOCKABLE_SQ_FT} sq ft
                         </strong>
                       </div>
                       <div className="flex justify-between">
                         <span>Active Coverage:</span>
-                        <strong className="font-display text-[#1A171A]">
+                        <strong className="font-display text-[#1A171A] dark:text-[#F9FAFB]">
                           {summary.coveragePct.toFixed(1)}% ({summary.occupiedSqFt.toFixed(1)} sq ft)
                         </strong>
                       </div>
                       <div className="flex justify-between">
                         <span>Pending Approvals:</span>
-                        <strong className="font-display text-amber-700">
+                        <strong className="font-display text-amber-700 dark:text-amber-400">
                           {pendingApprovalCount}
                         </strong>
                       </div>
@@ -1500,10 +1523,32 @@ export default function WarehousePlatformPage() {
         }}
       />
 
+      {showApprovalDrawer && effectiveRole === 'senior_manager' && (
+        <ApprovalQueuePanel
+          requests={approvalRequests}
+          canApprove={true}
+          onClose={() => {
+            setHighlightedStackId(null);
+            setShowApprovalDrawer(false);
+          }}
+          onHighlightStack={(stackId) => {
+            setActivePage('floor_map');
+            setFloorViewMode('top');
+            setHighlightedStackId((curr) =>
+              curr === stackId ? null : stackId
+            );
+          }}
+          onApprove={handleApproveRequest}
+          onReject={handleRejectRequest}
+        />
+      )}
+
       <RegisterStaffModal
         open={registerStaffOpen}
         onClose={() => setRegisterStaffOpen(false)}
       />
     </div>
+      )}
+    </>
   );
 }

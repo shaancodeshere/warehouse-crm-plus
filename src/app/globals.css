@@ -1,17 +1,28 @@
 @import "tailwindcss";
 
-:root {
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
   --background: #F3F4F6;
   --surface: #FFFFFF;
+  --surface-subtle: #F9FAFB;
   --foreground: #1A171A;
   --muted-ink: #4B5563;
+  --border-color: #E5E7EB;
   --lime-accent: #D9F93E;
-  --border-light: #E5E7EB;
+}
 
-  --obsidian-bg: #1A171A;
-  --obsidian-surface: #262326;
-  --orchid-accent: #E879F9;
-  --lavender-soft: #F0ABFC;
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #1A171A;
+  --surface: #262326;
+  --surface-subtle: #1F1C1F;
+  --foreground: #F9FAFB;
+  --muted-ink: #9CA3AF;
+  --border-color: #332F33;
+  --lime-accent: #D9F93E;
 }
 
 @theme inline {
@@ -22,10 +33,28 @@
   --font-mono: var(--font-space-grotesk), ui-monospace, monospace;
 }
 
+html {
+  font-size: 16.5px;
+}
+
+@media (min-width: 1024px) {
+  html {
+    font-size: 17.5px;
+  }
+}
+
+@media (min-width: 1536px) {
+  html {
+    font-size: 18.5px;
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  line-height: 1.5;
+  overflow-x: hidden;
 }
 
 h1, h2, h3, h4, .font-display {
@@ -35,6 +64,31 @@ h1, h2, h3, h4, .font-display {
 .font-tabular {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
+}
+
+/* Unified Frosted Glassmorphism System (Light & Dark Modes) */
+@layer components {
+  .glass-surface {
+    @apply rounded-[28px] bg-slate-900/12 backdrop-blur-xl backdrop-saturate-150 border border-slate-900/15 shadow-[0_24px_60px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.75)];
+  }
+
+  [data-theme="dark"] .glass-surface,
+  .dark .glass-surface {
+    @apply bg-white/[0.11] border-white/25 shadow-[0_24px_60px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.32)];
+  }
+
+  .glass-pill {
+    @apply rounded-2xl bg-white/45 border border-white/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)];
+  }
+
+  [data-theme="dark"] .glass-pill,
+  .dark .glass-pill {
+    @apply bg-white/[0.06] border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)];
+  }
+
+  .glass-backdrop {
+    @apply bg-black/35 backdrop-blur-xs;
+  }
 }
 
 /* Prevent scroll chaining inside nested panels & modal dialogs */
@@ -51,7 +105,8 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgb(26 23 26 / 0.55);
+  background: rgb(0 0 0 / 0.35);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
 

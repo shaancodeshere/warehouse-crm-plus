@@ -34,7 +34,7 @@ export function SegmentedProgressBar({
     activeClass = 'bg-rose-500';
   }
 
-  const emptyClass = darkTrack ? 'bg-white/10' : 'bg-slate-200';
+  const emptyClass = darkTrack ? 'bg-white/10' : 'bg-slate-200 dark:bg-white/15';
   const hClass = size === 'sm' ? 'h-1.5' : 'h-2.5';
 
   return (

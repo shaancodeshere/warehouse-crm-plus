@@ -50,16 +50,18 @@ export function AddStackPanel({
   return (
     <aside
       aria-label="Add New Stack Configuration"
-      className="fixed inset-x-0 bottom-0 z-40 max-h-[82dvh] rounded-t-2xl border-t border-slate-300 bg-white shadow-2xl lg:static lg:inset-auto lg:z-auto lg:max-h-none lg:rounded-2xl lg:border lg:border-slate-200 lg:shadow-xs flex flex-col"
+      className="w-full rounded-[28px] glass-surface text-[#1A171A] dark:text-[#F9FAFB] xl:sticky xl:top-[152px] xl:max-h-[calc(100dvh-170px)] flex flex-col overflow-hidden"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+      <div className="flex items-center justify-between gap-2 border-b border-white/25 dark:border-white/15 px-5 py-3.5">
         <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#D9F93E] text-[#1A171A]">
             <Plus className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <h2 className="text-sm font-bold text-slate-900">Add New Stack</h2>
-            <p className="text-[11px] text-slate-500">
+            <h2 className="font-display text-sm font-bold text-[#1A171A] dark:text-[#F9FAFB]">
+              Add New Stack
+            </h2>
+            <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
               Drag green/red ghost on floor map or adjust specs
             </p>
           </div>
@@ -68,7 +70,7 @@ export function AddStackPanel({
           type="button"
           onClick={onCancel}
           aria-label="Close Add Stack panel"
-          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+          className="rounded-lg p-1.5 text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#1A171A] dark:text-[#9CA3AF] dark:hover:bg-white/10 dark:hover:text-[#F9FAFB] cursor-pointer"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>

@@ -16,6 +16,7 @@ import {
   Plus,
   Trash2,
   Truck,
+  X,
 } from 'lucide-react';
 import { getSkuFillHsl, SKU_CATALOGUE, SKU_MAP } from '@/lib/catalogue';
 import { formatPlainDate, getTodayPlainDate } from '@/lib/dates';
@@ -57,6 +58,22 @@ interface InboundOutboundPageProps {
 }
 
 type ScheduleRange = 'Today' | 'Week' | 'Month';
+
+interface ScheduleCard {
+  id: string;
+  kind: 'inbound' | 'outbound';
+  date: string;
+  time: string;
+  hourSlot: string;
+  title: string;
+  refLabel: string;
+  sku: string;
+  casesMoved: number;
+  piecesMoved: number;
+  remainingCases: number;
+  remainingPieces: number;
+  placedOrApproved: boolean;
+}
 
 const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 const SCHEDULE_HOURS = [
@@ -165,6 +182,8 @@ export function InboundOutboundPage({
   // Weekly Schedule Board State
   const [scheduleRange, setScheduleRange] = useState<ScheduleRange>('Week');
   const [weekOffset, setWeekOffset] = useState(0);
+  const [selectedScheduleCard, setSelectedScheduleCard] =
+    useState<ScheduleCard | null>(null);
 
   // Remaining floor cases per SKU for schedule remaining-to-deliver calculation
   const floorCasesBySku = useMemo(() => {
@@ -331,22 +350,6 @@ export function InboundOutboundPage({
     });
   }, [weekOffset]);
 
-  interface ScheduleCard {
-    id: string;
-    kind: 'inbound' | 'outbound';
-    date: string;
-    time: string;
-    hourSlot: string;
-    title: string;
-    refLabel: string;
-    sku: string;
-    casesMoved: number;
-    piecesMoved: number;
-    remainingCases: number;
-    remainingPieces: number;
-    placedOrApproved: boolean;
-  }
-
   const scheduleCards = useMemo<ScheduleCard[]>(() => {
     const cards: ScheduleCard[] = [];
 
@@ -406,24 +409,24 @@ export function InboundOutboundPage({
 
   return (
     <section
-      aria-label="Inbound and Outbound Dark Logistics Workspace"
-      className="rounded-3xl bg-[#1A171A] text-white border border-white/10 p-5 shadow-xl space-y-5"
+      aria-label="Inbound and Outbound Logistics Workspace"
+      className="space-y-5"
     >
-      {/* Obsidian Top Control Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-white/10">
+      {/* Unified Header Control Card */}
+      <div className="rounded-2xl bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 transition-colors">
         <div>
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E879F9] text-[#1A171A]">
-              <Truck className="h-4 w-4" />
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E879F9] text-[#1A171A] shrink-0">
+              <Truck className="h-4.5 w-4.5" />
             </span>
-            <h2 className="font-display font-bold text-xl tracking-tight text-white">
+            <h2 className="font-display font-bold text-xl tracking-tight text-[#1A171A] dark:text-[#F9FAFB]">
               Logistics Control &amp; Dispatch
             </h2>
-            <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-display font-semibold text-[#F0ABFC] font-tabular">
+            <span className="rounded-full bg-[#F0ABFC]/25 border border-[#E879F9]/40 dark:bg-[#E879F9]/15 dark:border-[#E879F9]/35 px-2.5 py-0.5 text-xs leading-snug font-display font-semibold text-[#1A171A] dark:text-[#F0ABFC] font-tabular">
               {loads.length} inbound · {visibleDeliveries.length} outbound
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] mt-1">
             {isBilling
               ? 'Read-only financial & schedule audit of approved deliveries.'
               : 'Manage truck dock staging, FIFO MOVE FIRST dispatch, and hourly delivery slots.'}
@@ -433,7 +436,7 @@ export function InboundOutboundPage({
         {/* Sub-view Switcher: Dock Split-View | Weekly Schedule Board */}
         <div className="flex flex-wrap items-center gap-2">
           <div
-            className="inline-flex rounded-xl bg-[#262326] p-1 border border-white/10"
+            className="inline-flex rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] p-1"
             role="tablist"
             aria-label="Inbound and Outbound view modes"
           >
@@ -442,10 +445,10 @@ export function InboundOutboundPage({
               role="tab"
               aria-selected={activeTab === 'dock'}
               onClick={() => setTab('dock')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-display font-bold transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-display font-bold transition-colors cursor-pointer ${
                 activeTab === 'dock'
-                  ? 'bg-[#E879F9] text-[#1A171A]'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-[#E879F9] text-[#1A171A] shadow-2xs hover:bg-[#F0ABFC]'
+                  : 'text-[#4B5563] hover:text-[#1A171A] hover:bg-[#F0ABFC]/20 dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB]'
               }`}
             >
               <ArrowDownToLine className="h-3.5 w-3.5" />
@@ -456,10 +459,10 @@ export function InboundOutboundPage({
               role="tab"
               aria-selected={activeTab === 'schedule'}
               onClick={() => setTab('schedule')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-display font-bold transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-display font-bold transition-colors cursor-pointer ${
                 activeTab === 'schedule'
-                  ? 'bg-[#E879F9] text-[#1A171A]'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-[#E879F9] text-[#1A171A] shadow-2xs hover:bg-[#F0ABFC]'
+                  : 'text-[#4B5563] hover:text-[#1A171A] hover:bg-[#F0ABFC]/20 dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB]'
               }`}
             >
               <CalendarDays className="h-3.5 w-3.5" />
@@ -471,7 +474,7 @@ export function InboundOutboundPage({
             <button
               type="button"
               onClick={() => setShowInboundForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#F0ABFC] text-[#1A171A] px-3.5 py-2 text-xs font-display font-bold hover:brightness-105 transition"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#E879F9] text-[#1A171A] px-3.5 py-2 text-xs font-display font-bold hover:bg-[#F0ABFC] transition shadow-xs cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               {showInboundForm ? 'Hide Truck Form' : 'New Truck Load'}
@@ -480,37 +483,44 @@ export function InboundOutboundPage({
         </div>
       </div>
 
-      {/* TAB 1: DOCK SPLIT-VIEW (ref10 / ref11 inspired) */}
-      {activeTab === 'dock' && (
-        <div className="space-y-5">
-          {/* Expandable New Inbound Truck Load Form */}
-          {showInboundForm && canWrite && (
-            <form
-              onSubmit={handleInboundSubmit}
-              className="rounded-2xl bg-[#262326] border border-[#E879F9]/40 p-5 space-y-4"
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="font-display font-bold text-sm text-[#F0ABFC]">
-                  Register Incoming Supplier Load
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowInboundForm(false)}
-                  className="text-xs text-slate-400 hover:text-white"
-                >
-                  Cancel
-                </button>
-              </div>
+      {/* Floating Glassmorphic Register Incoming Truck Load Modal */}
+      {showInboundForm && canWrite && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Register Incoming Supplier Load"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowInboundForm(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 glass-backdrop"
+        >
+          <form
+            onSubmit={handleInboundSubmit}
+            className="w-full max-w-4xl max-h-[88dvh] overflow-y-auto panel-scroll rounded-[28px] glass-surface p-5 sm:p-6 space-y-4 text-[#1A171A] dark:text-[#F9FAFB]"
+          >
+            <div className="flex items-center justify-between border-b border-white/25 dark:border-white/15 pb-3">
+              <h3 className="font-display font-bold text-base text-[#1A171A] dark:text-[#F9FAFB]">
+                Register Incoming Supplier Load
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowInboundForm(false)}
+                aria-label="Close Register Truck Load modal"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl glass-pill text-[#4B5563] hover:text-[#1A171A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB] cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
 
               {inboundError && (
-                <div className="rounded-xl bg-rose-500/15 border border-rose-500/40 px-3 py-2 text-xs text-rose-200">
+                <div className="rounded-xl bg-rose-50 border border-rose-200 dark:bg-rose-500/15 dark:border-rose-500/40 px-3 py-2 text-xs text-rose-800 dark:text-rose-200">
                   {inboundError}
                 </div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 <div>
-                  <label className="block text-[11px] font-display font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs leading-snug font-display font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                     Supplier *
                   </label>
                   <input
@@ -518,11 +528,11 @@ export function InboundOutboundPage({
                     value={supplier}
                     onChange={(e) => setSupplier(e.target.value)}
                     placeholder="e.g. Varun Beverages Ltd"
-                    className="w-full rounded-xl bg-[#1A171A] border border-white/15 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-[#E879F9] focus:outline-none"
+                    className="w-full rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] px-3 py-2 text-xs text-[#1A171A] dark:text-[#F9FAFB] placeholder:text-[#4B5563] dark:placeholder:text-[#9CA3AF] focus:border-[#E879F9] dark:focus:border-[#E879F9] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-display font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs leading-snug font-display font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                     PO / Delivery Note *
                   </label>
                   <input
@@ -530,11 +540,11 @@ export function InboundOutboundPage({
                     value={poNumber}
                     onChange={(e) => setPoNumber(e.target.value)}
                     placeholder="PO-2026-441"
-                    className="w-full rounded-xl bg-[#1A171A] border border-white/15 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-[#E879F9] focus:outline-none font-tabular"
+                    className="w-full rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] px-3 py-2 text-xs text-[#1A171A] dark:text-[#F9FAFB] placeholder:text-[#4B5563] dark:placeholder:text-[#9CA3AF] focus:border-[#E879F9] dark:focus:border-[#E879F9] focus:outline-none font-tabular"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-display font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs leading-snug font-display font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                     Vehicle Reg *
                   </label>
                   <input
@@ -542,42 +552,42 @@ export function InboundOutboundPage({
                     value={vehicleNumber}
                     onChange={(e) => setVehicleNumber(e.target.value)}
                     placeholder="DL-01-TR-8842"
-                    className="w-full rounded-xl bg-[#1A171A] border border-white/15 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-[#E879F9] focus:outline-none font-tabular"
+                    className="w-full rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] px-3 py-2 text-xs text-[#1A171A] dark:text-[#F9FAFB] placeholder:text-[#4B5563] dark:placeholder:text-[#9CA3AF] focus:border-[#E879F9] dark:focus:border-[#E879F9] focus:outline-none font-tabular"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-display font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs leading-snug font-display font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                     Arrival Date
                   </label>
                   <input
                     type="date"
                     value={receivedDate}
                     onChange={(e) => setReceivedDate(e.target.value)}
-                    className="w-full rounded-xl bg-[#1A171A] border border-white/15 px-3 py-2 text-xs text-white focus:border-[#E879F9] focus:outline-none font-tabular"
+                    className="w-full rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] px-3 py-2 text-xs text-[#1A171A] dark:text-[#F9FAFB] focus:border-[#E879F9] dark:focus:border-[#E879F9] focus:outline-none font-tabular"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-display font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs leading-snug font-display font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                     Arrival Time
                   </label>
                   <input
                     type="time"
                     value={receivedTime}
                     onChange={(e) => setReceivedTime(e.target.value)}
-                    className="w-full rounded-xl bg-[#1A171A] border border-white/15 px-3 py-2 text-xs text-white focus:border-[#E879F9] focus:outline-none font-tabular"
+                    className="w-full rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] px-3 py-2 text-xs text-[#1A171A] dark:text-[#F9FAFB] focus:border-[#E879F9] dark:focus:border-[#E879F9] focus:outline-none font-tabular"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-display font-semibold text-slate-300">
+                  <span className="text-xs leading-snug font-display font-semibold text-[#4B5563] dark:text-[#9CA3AF]">
                     Manifest SKU Line Items
                   </span>
                   <button
                     type="button"
                     onClick={handleAddLine}
-                    className="inline-flex items-center gap-1 text-xs font-display font-bold text-[#F0ABFC] hover:underline"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#F0ABFC]/25 px-2.5 py-1 text-xs font-display font-bold text-[#1A171A] dark:bg-[#E879F9]/20 dark:text-[#F0ABFC] hover:bg-[#F0ABFC]/40 cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add Line
@@ -587,10 +597,10 @@ export function InboundOutboundPage({
                 {lineItems.map((item, idx) => (
                   <div
                     key={idx}
-                    className="grid grid-cols-1 sm:grid-cols-[1.5fr_1fr_1fr_auto] gap-2.5 items-end rounded-xl bg-[#1A171A] border border-white/10 p-3"
+                    className="grid grid-cols-1 sm:grid-cols-[1.5fr_1fr_1fr_auto] gap-2.5 items-end rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] p-3"
                   >
                     <div>
-                      <label className="block text-[10px] text-slate-400 mb-1">
+                      <label className="block text-xs leading-tight text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                         SKU
                       </label>
                       <select
@@ -598,7 +608,7 @@ export function InboundOutboundPage({
                         onChange={(e) =>
                           handleUpdateLine(idx, { sku: e.target.value })
                         }
-                        className="w-full rounded-lg bg-[#262326] border border-white/15 px-2.5 py-1.5 text-xs text-white"
+                        className="w-full rounded-lg bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] px-2.5 py-1.5 text-xs text-[#1A171A] dark:text-[#F9FAFB]"
                       >
                         {SKU_CATALOGUE.map((s) => (
                           <option key={s.sku} value={s.sku}>
@@ -608,7 +618,7 @@ export function InboundOutboundPage({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[10px] text-slate-400 mb-1">
+                      <label className="block text-xs leading-tight text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                         Cases Received
                       </label>
                       <input
@@ -620,11 +630,11 @@ export function InboundOutboundPage({
                             casesReceived: Math.max(0, Number(e.target.value)),
                           })
                         }
-                        className="w-full rounded-lg bg-[#262326] border border-white/15 px-2.5 py-1.5 text-xs text-white font-tabular"
+                        className="w-full rounded-lg bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] px-2.5 py-1.5 text-xs text-[#1A171A] dark:text-[#F9FAFB] font-tabular"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] text-slate-400 mb-1">
+                      <label className="block text-xs leading-tight text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                         Damaged / Short
                       </label>
                       <input
@@ -639,14 +649,14 @@ export function InboundOutboundPage({
                             ),
                           })
                         }
-                        className="w-full rounded-lg bg-[#262326] border border-white/15 px-2.5 py-1.5 text-xs text-white font-tabular"
+                        className="w-full rounded-lg bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] px-2.5 py-1.5 text-xs text-[#1A171A] dark:text-[#F9FAFB] font-tabular"
                       />
                     </div>
                     <button
                       type="button"
                       onClick={() => handleRemoveLine(idx)}
                       disabled={lineItems.length <= 1}
-                      className="rounded-lg p-2 text-slate-400 hover:text-rose-400 hover:bg-white/5 disabled:opacity-30"
+                      className="rounded-lg p-2 text-[#4B5563] hover:text-rose-600 hover:bg-rose-50 dark:text-[#9CA3AF] dark:hover:text-rose-400 dark:hover:bg-white/5 disabled:opacity-30 cursor-pointer"
                       title="Remove line item"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -659,26 +669,30 @@ export function InboundOutboundPage({
                 <button
                   type="submit"
                   disabled={inboundSaving}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#E879F9] text-[#1A171A] px-5 py-2.5 text-xs font-display font-bold hover:brightness-105 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#E879F9] text-[#1A171A] px-5 py-2.5 text-xs font-display font-bold hover:bg-[#F0ABFC] disabled:opacity-60 cursor-pointer shadow-xs"
                 >
                   <ArrowDownToLine className="h-4 w-4" />
                   {inboundSaving ? 'Saving Load…' : 'Log Incoming Truck Load'}
                 </button>
               </div>
             </form>
-          )}
+          </div>
+      )}
 
+      {/* TAB 1: DOCK SPLIT-VIEW */}
+      {activeTab === 'dock' && (
+        <div className="space-y-5">
           {/* Split-View Two Columns */}
           <div className="grid grid-cols-1 xl:grid-cols-[1.08fr_1fr] gap-5 items-start">
             {/* LEFT PANEL: Inbound Receiving Dock */}
-            <div className="rounded-2xl bg-[#262326] border border-white/10 p-4 space-y-4">
+            <div className="rounded-2xl bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] p-4 shadow-xs space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="font-display font-bold text-base text-white flex items-center gap-2">
+                  <h3 className="font-display font-bold text-base text-[#1A171A] dark:text-[#F9FAFB] flex items-center gap-2">
                     <ArrowDownToLine className="h-4 w-4 text-[#E879F9]" />
                     Inbound Receiving Dock
                   </h3>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF]">
                     Select any manifest to stage SKUs onto the Floor Map in 1 click.
                   </p>
                 </div>
@@ -691,10 +705,10 @@ export function InboundOutboundPage({
                         key={status}
                         type="button"
                         onClick={() => setDockFilter(status)}
-                        className={`rounded-lg px-2.5 py-1 text-[11px] font-display font-semibold transition-colors ${
+                        className={`rounded-lg px-2.5 py-1 text-xs leading-snug font-display font-semibold transition-colors cursor-pointer ${
                           dockFilter === status
-                            ? 'bg-[#E879F9] text-[#1A171A]'
-                            : 'bg-[#1A171A] text-slate-400 hover:text-white'
+                            ? 'bg-[#E879F9] text-[#1A171A] font-bold hover:bg-[#F0ABFC]'
+                            : 'bg-[#F3F4F6] text-[#4B5563] hover:text-[#1A171A] hover:bg-[#F0ABFC]/20 dark:bg-[#1A171A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB]'
                         }`}
                       >
                         {status}
@@ -708,7 +722,7 @@ export function InboundOutboundPage({
                 {/* Dock Queue List */}
                 <div className="space-y-2 max-h-[470px] overflow-y-auto panel-scroll pr-1">
                   {filteredLoads.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-white/15 p-6 text-center text-xs text-slate-400">
+                    <div className="rounded-xl border border-dashed border-[#E5E7EB] dark:border-[#332F33] p-6 text-center text-xs text-[#4B5563] dark:text-[#9CA3AF]">
                       No truck loads match &ldquo;{dockFilter}&rdquo;.
                     </div>
                   ) : (
@@ -717,36 +731,36 @@ export function InboundOutboundPage({
                         const isSelected = activeDockEntry?.load.id === load.id;
                         const pillStyle =
                           statusLabel === 'Delivered'
-                            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
                             : statusLabel === 'In Transit'
-                            ? 'bg-[#E879F9]/20 text-[#F0ABFC] border-[#E879F9]/40'
-                            : 'bg-amber-500/20 text-amber-300 border-amber-500/30';
+                            ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30'
+                            : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30';
 
                         return (
                           <button
                             key={load.id}
                             type="button"
                             onClick={() => setSelectedLoadId(load.id)}
-                            className={`w-full text-left rounded-xl p-3 border transition-all space-y-2 ${
+                            className={`w-full text-left rounded-xl p-3 border transition-all space-y-2 cursor-pointer ${
                               isSelected
-                                ? 'bg-[#1A171A] border-[#E879F9] shadow-md'
-                                : 'bg-[#1A171A]/60 border-white/10 hover:border-white/25'
+                                ? 'bg-[#F0ABFC]/20 border-[#E879F9] dark:bg-[#1A171A] dark:border-[#E879F9] shadow-xs'
+                                : 'bg-[#F9FAFB] border-[#E5E7EB] hover:border-[#E879F9]/60 dark:bg-[#1A171A]/60 dark:border-[#332F33] dark:hover:border-[#E879F9]/50'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-display font-bold text-xs text-white font-tabular">
+                              <span className="font-display font-bold text-xs text-[#1A171A] dark:text-[#F9FAFB] font-tabular">
                                 #{load.poNumber}
                               </span>
                               <span
-                                className={`rounded-full border px-2 py-0.5 text-[10px] font-display font-bold ${pillStyle}`}
+                                className={`rounded-full border px-2 py-0.5 text-xs leading-tight font-display font-bold ${pillStyle}`}
                               >
                                 {statusLabel}
                               </span>
                             </div>
-                            <p className="text-xs font-medium text-slate-200 truncate">
+                            <p className="text-xs font-medium text-[#1A171A] dark:text-slate-200 truncate">
                               {load.supplier}
                             </p>
-                            <div className="flex items-center justify-between text-[11px] text-slate-400 font-tabular">
+                            <div className="flex items-center justify-between text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF] font-tabular">
                               <span>{load.vehicleNumber}</span>
                               <span>
                                 {totalCases}c · {placedCount}/{totalLines} placed
@@ -761,30 +775,30 @@ export function InboundOutboundPage({
 
                 {/* Selected Load Detail Card */}
                 {activeDockEntry ? (
-                  <div className="rounded-xl bg-[#1A171A] border border-white/10 p-4 space-y-4">
-                    <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
+                  <div className="rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] p-4 space-y-4">
+                    <div className="flex items-start justify-between gap-2 border-b border-[#E5E7EB] dark:border-[#332F33] pb-3">
                       <div>
-                        <span className="text-[10px] font-display font-bold uppercase tracking-wider text-[#F0ABFC]">
+                        <span className="inline-flex rounded-md bg-[#F0ABFC]/30 px-2 py-0.5 text-xs leading-tight font-display font-bold uppercase tracking-wider text-[#1A171A] dark:bg-[#E879F9]/20 dark:text-[#F0ABFC]">
                           Manifest #{activeDockEntry.load.poNumber}
                         </span>
-                        <h4 className="font-display font-bold text-base text-white mt-0.5">
+                        <h4 className="font-display font-bold text-base text-[#1A171A] dark:text-[#F9FAFB] mt-1">
                           {activeDockEntry.load.supplier}
                         </h4>
-                        <p className="text-[11px] text-slate-400 font-tabular mt-0.5">
+                        <p className="text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF] font-tabular mt-0.5">
                           Vehicle {activeDockEntry.load.vehicleNumber} ·{' '}
                           {formatPlainDate(activeDockEntry.load.receivedDate)}{' '}
                           {activeDockEntry.load.receivedTime}
                         </p>
                       </div>
-                      <span className="rounded-lg bg-white/10 px-2.5 py-1 text-xs font-display font-bold font-tabular text-white">
+                      <span className="rounded-lg bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] px-2.5 py-1 text-xs font-display font-bold font-tabular text-[#1A171A] dark:text-[#F9FAFB]">
                         {activeDockEntry.totalCases} cases
                       </span>
                     </div>
 
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[11px] text-slate-400">
+                      <div className="flex items-center justify-between text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF]">
                         <span>Floor Map Staging Progress</span>
-                        <span className="font-display font-bold text-white font-tabular">
+                        <span className="font-display font-bold text-[#1A171A] dark:text-[#F9FAFB] font-tabular">
                           {activeDockEntry.placedCount} / {activeDockEntry.totalLines} lines
                         </span>
                       </div>
@@ -796,7 +810,6 @@ export function InboundOutboundPage({
                         }
                         segments={12}
                         tone="orchid"
-                        darkTrack
                         size="sm"
                       />
                     </div>
@@ -809,7 +822,7 @@ export function InboundOutboundPage({
                         return (
                           <div
                             key={`${line.sku}-${idx}`}
-                            className="rounded-xl bg-[#262326] border border-white/10 p-3 flex items-center justify-between gap-2"
+                            className="rounded-xl bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] p-3 flex items-center justify-between gap-2"
                           >
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
@@ -821,14 +834,14 @@ export function InboundOutboundPage({
                                       : '#64748b',
                                   }}
                                 />
-                                <span className="font-display font-bold text-xs text-white">
+                                <span className="font-display font-bold text-xs text-[#1A171A] dark:text-[#F9FAFB]">
                                   {line.sku}
                                 </span>
-                                <span className="text-[11px] text-slate-400 truncate">
+                                <span className="text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF] truncate">
                                   {def?.displayName}
                                 </span>
                               </div>
-                              <p className="text-[11px] text-slate-400 font-tabular mt-0.5">
+                              <p className="text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF] font-tabular mt-0.5">
                                 {line.casesReceived} cases ({pieces.toLocaleString('en-IN')} pcs)
                                 {line.damagedOrShortCases > 0
                                   ? ` · ${line.damagedOrShortCases} damaged`
@@ -837,7 +850,7 @@ export function InboundOutboundPage({
                             </div>
 
                             {line.placedOnMap ? (
-                              <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 border border-emerald-500/30 px-2.5 py-1 text-[10px] font-display font-bold text-emerald-300 shrink-0">
+                              <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 dark:bg-emerald-500/20 dark:border-emerald-500/30 px-2.5 py-1 text-xs leading-tight font-display font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
                                 <CheckCircle2 className="h-3 w-3" />
                                 {line.placedStackId ?? 'Placed'}
                               </span>
@@ -847,13 +860,13 @@ export function InboundOutboundPage({
                                 onClick={() =>
                                   onPlaceOnMap(activeDockEntry.load, idx)
                                 }
-                                className="inline-flex items-center gap-1 rounded-lg bg-[#E879F9] text-[#1A171A] px-2.5 py-1.5 text-[11px] font-display font-bold hover:brightness-105 shrink-0"
+                                className="inline-flex items-center gap-1 rounded-lg bg-[#E879F9] text-[#1A171A] px-2.5 py-1.5 text-xs leading-snug font-display font-bold hover:bg-[#F0ABFC] shrink-0 cursor-pointer"
                               >
                                 <MapPinPlus className="h-3.5 w-3.5" />
                                 Place on Map
                               </button>
                             ) : (
-                              <span className="text-[10px] text-slate-400 shrink-0">
+                              <span className="text-xs leading-tight text-[#4B5563] dark:text-[#9CA3AF] shrink-0">
                                 Awaiting Floor
                               </span>
                             )}
@@ -863,7 +876,7 @@ export function InboundOutboundPage({
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-xl bg-[#1A171A] border border-white/10 p-6 flex items-center justify-center text-xs text-slate-400">
+                  <div className="rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] p-6 flex items-center justify-center text-xs text-[#4B5563] dark:text-[#9CA3AF]">
                     Select a dock manifest to inspect items.
                   </div>
                 )}
@@ -871,18 +884,18 @@ export function InboundOutboundPage({
             </div>
 
             {/* RIGHT PANEL: Outbound Dispatch Queue & FIFO Picker */}
-            <div className="rounded-2xl bg-[#262326] border border-white/10 p-4 space-y-4">
+            <div className="rounded-2xl bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] p-4 shadow-xs space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="font-display font-bold text-base text-white flex items-center gap-2">
-                    <ArrowUpFromLine className="h-4 w-4 text-[#F0ABFC]" />
+                  <h3 className="font-display font-bold text-base text-[#1A171A] dark:text-[#F9FAFB] flex items-center gap-2">
+                    <ArrowUpFromLine className="h-4 w-4 text-[#E879F9]" />
                     Outbound Dispatch &amp; FIFO Queue
                   </h3>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF]">
                     Candidate stacks are strictly sorted by FIFO MOVE FIRST priority.
                   </p>
                 </div>
-                <span className="rounded-full bg-[#E879F9]/15 border border-[#E879F9]/30 px-2.5 py-0.5 text-[10px] font-display font-bold text-[#F0ABFC]">
+                <span className="rounded-full bg-[#E879F9] px-2.5 py-0.5 text-xs leading-tight font-display font-bold text-[#1A171A]">
                   FIFO Enforced
                 </span>
               </div>
@@ -890,17 +903,17 @@ export function InboundOutboundPage({
               {canWrite && (
                 <form
                   onSubmit={handleOutboundSubmit}
-                  className="rounded-xl bg-[#1A171A] border border-white/10 p-3.5 space-y-3"
+                  className="rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] p-3.5 space-y-3"
                 >
                   {outError && (
-                    <div className="rounded-lg bg-rose-500/15 border border-rose-500/40 px-3 py-2 text-xs text-rose-200">
+                    <div className="rounded-lg bg-rose-50 border border-rose-200 dark:bg-rose-500/15 dark:border-rose-500/40 px-3 py-2 text-xs text-rose-800 dark:text-rose-200">
                       {outError}
                     </div>
                   )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block text-[10px] font-display font-semibold text-slate-400 mb-1">
+                      <label className="block text-xs leading-tight font-display font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                         Customer / Order Ref *
                       </label>
                       <input
@@ -908,11 +921,11 @@ export function InboundOutboundPage({
                         value={customerRef}
                         onChange={(e) => setCustomerRef(e.target.value)}
                         placeholder="Metro Cash & Carry #912"
-                        className="w-full rounded-lg bg-[#262326] border border-white/15 px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-[#E879F9] focus:outline-none"
+                        className="w-full rounded-lg bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] px-2.5 py-1.5 text-xs text-[#1A171A] dark:text-[#F9FAFB] placeholder:text-[#4B5563] dark:placeholder:text-[#9CA3AF] focus:border-[#E879F9] dark:focus:border-[#E879F9] focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-display font-semibold text-slate-400 mb-1">
+                      <label className="block text-xs leading-tight font-display font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                         Dispatch Vehicle *
                       </label>
                       <input
@@ -920,14 +933,14 @@ export function InboundOutboundPage({
                         value={outVehicle}
                         onChange={(e) => setOutVehicle(e.target.value)}
                         placeholder="HR-55-DG-2019"
-                        className="w-full rounded-lg bg-[#262326] border border-white/15 px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-[#E879F9] focus:outline-none font-tabular"
+                        className="w-full rounded-lg bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] px-2.5 py-1.5 text-xs text-[#1A171A] dark:text-[#F9FAFB] placeholder:text-[#4B5563] dark:placeholder:text-[#9CA3AF] focus:border-[#E879F9] dark:focus:border-[#E879F9] focus:outline-none font-tabular"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div>
-                      <label className="block text-[10px] font-display font-semibold text-slate-400 mb-1">
+                      <label className="block text-xs leading-tight font-display font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                         SKU
                       </label>
                       <select
@@ -936,7 +949,7 @@ export function InboundOutboundPage({
                           setOutSku(e.target.value);
                           setSelectedPileId('');
                         }}
-                        className="w-full rounded-lg bg-[#262326] border border-white/15 px-2.5 py-1.5 text-xs text-white"
+                        className="w-full rounded-lg bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] px-2.5 py-1.5 text-xs text-[#1A171A] dark:text-[#F9FAFB]"
                       >
                         {availableSkus.map((s) => (
                           <option key={s.sku} value={s.sku}>
@@ -946,13 +959,13 @@ export function InboundOutboundPage({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[10px] font-display font-semibold text-slate-400 mb-1">
+                      <label className="block text-xs leading-tight font-display font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                         Source Stack (FIFO)
                       </label>
                       <select
                         value={chosenPile?.id ?? ''}
                         onChange={(e) => setSelectedPileId(e.target.value)}
-                        className="w-full rounded-lg bg-[#262326] border border-white/15 px-2.5 py-1.5 text-xs text-white font-tabular"
+                        className="w-full rounded-lg bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] px-2.5 py-1.5 text-xs text-[#1A171A] dark:text-[#F9FAFB] font-tabular"
                       >
                         {candidatePiles.map((p) => (
                           <option key={p.id} value={p.id}>
@@ -963,7 +976,7 @@ export function InboundOutboundPage({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[10px] font-display font-semibold text-slate-400 mb-1">
+                      <label className="block text-xs leading-tight font-display font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                         Cases to Dispatch
                       </label>
                       <input
@@ -974,46 +987,46 @@ export function InboundOutboundPage({
                         onChange={(e) =>
                           setCasesDispatched(Math.max(1, Number(e.target.value)))
                         }
-                        className="w-full rounded-lg bg-[#262326] border border-white/15 px-2.5 py-1.5 text-xs text-white font-tabular"
+                        className="w-full rounded-lg bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] px-2.5 py-1.5 text-xs text-[#1A171A] dark:text-[#F9FAFB] font-tabular"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_auto] gap-2.5 items-end">
                     <div>
-                      <label className="block text-[10px] font-display font-semibold text-slate-400 mb-1">
+                      <label className="block text-xs leading-tight font-display font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                         Date
                       </label>
                       <input
                         type="date"
                         value={outDate}
                         onChange={(e) => setOutDate(e.target.value)}
-                        className="w-full rounded-lg bg-[#262326] border border-white/15 px-2.5 py-1.5 text-xs text-white font-tabular"
+                        className="w-full rounded-lg bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] px-2.5 py-1.5 text-xs text-[#1A171A] dark:text-[#F9FAFB] font-tabular"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-display font-semibold text-slate-400 mb-1">
+                      <label className="block text-xs leading-tight font-display font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
                         Time
                       </label>
                       <input
                         type="time"
                         value={outTime}
                         onChange={(e) => setOutTime(e.target.value)}
-                        className="w-full rounded-lg bg-[#262326] border border-white/15 px-2.5 py-1.5 text-xs text-white font-tabular"
+                        className="w-full rounded-lg bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] px-2.5 py-1.5 text-xs text-[#1A171A] dark:text-[#F9FAFB] font-tabular"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={outSaving || !chosenPile}
-                      className="col-span-2 sm:col-span-1 rounded-xl bg-[#E879F9] text-[#1A171A] px-4 py-2 text-xs font-display font-bold hover:brightness-105 disabled:opacity-50"
+                      className="col-span-2 sm:col-span-1 rounded-xl bg-[#E879F9] text-[#1A171A] px-4 py-2 text-xs font-display font-bold hover:bg-[#F0ABFC] disabled:opacity-50 cursor-pointer"
                     >
                       {outSaving ? 'Dispatching…' : 'Confirm Dispatch'}
                     </button>
                   </div>
 
                   {chosenPile && !chosenPile.moveFirst && (
-                    <div className="rounded-lg bg-amber-500/15 border border-amber-500/35 px-3 py-1.5 text-[11px] text-amber-200 flex items-center gap-2">
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                    <div className="rounded-lg bg-amber-50 border border-amber-200 dark:bg-amber-500/15 dark:border-amber-500/35 px-3 py-1.5 text-xs leading-snug text-amber-900 dark:text-amber-200 flex items-center gap-2">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
                       Non-FIFO override: earlier stock exists in {candidatePiles[0]?.id}.
                     </div>
                   )}
@@ -1023,7 +1036,7 @@ export function InboundOutboundPage({
               {/* Outbound History & Pending Queue */}
               <div className="space-y-2 max-h-[260px] overflow-y-auto panel-scroll pr-1">
                 {visibleDeliveries.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-white/15 p-5 text-center text-xs text-slate-400">
+                  <div className="rounded-xl border border-dashed border-[#E5E7EB] dark:border-[#332F33] p-5 text-center text-xs text-[#4B5563] dark:text-[#9CA3AF]">
                     No outbound dispatches recorded yet.
                   </div>
                 ) : (
@@ -1032,7 +1045,7 @@ export function InboundOutboundPage({
                     return (
                       <div
                         key={d.id}
-                        className="rounded-xl bg-[#1A171A] border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-3"
+                        className="rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] px-3.5 py-2.5 flex items-center justify-between gap-3"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
@@ -1044,29 +1057,29 @@ export function InboundOutboundPage({
                                   : '#64748b',
                               }}
                             />
-                            <span className="font-display font-bold text-xs text-white truncate">
+                            <span className="font-display font-bold text-xs text-[#1A171A] dark:text-[#F9FAFB] truncate">
                               {d.customerRef}
                             </span>
                             <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-display font-bold ${
+                              className={`rounded-full px-2 py-0.5 text-xs leading-tight font-display font-bold ${
                                 d.status === 'approved'
-                                  ? 'bg-emerald-500/20 text-emerald-300'
-                                  : 'bg-amber-500/20 text-amber-300'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-transparent'
+                                  : 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 dark:border-transparent'
                               }`}
                             >
                               {d.status === 'approved' ? 'Approved' : 'Pending'}
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-400 font-tabular mt-0.5 truncate">
+                          <p className="text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF] font-tabular mt-0.5 truncate">
                             {d.sku} ({def?.displayName}) · Pile {d.sourcePileId} ·{' '}
                             {d.vehicleNumber} · {d.dispatchedDate} {d.dispatchedTime}
                           </p>
                         </div>
                         <div className="text-right shrink-0 font-tabular">
-                          <div className="font-display font-bold text-sm text-[#F0ABFC]">
+                          <div className="font-display font-bold text-sm text-[#1A171A] dark:text-[#F0ABFC]">
                             -{d.casesDispatched}c
                           </div>
-                          <div className="text-[10px] text-slate-400">
+                          <div className="text-xs leading-tight text-[#4B5563] dark:text-[#9CA3AF]">
                             {d.followedFifo ? 'FIFO ✓' : 'Override'}
                           </div>
                         </div>
@@ -1084,12 +1097,12 @@ export function InboundOutboundPage({
       {activeTab === 'schedule' && (
         <div className="space-y-4">
           {/* Schedule Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#262326] border border-white/10 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] p-3.5 shadow-xs">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setWeekOffset((w) => w - 1)}
-                className="rounded-lg bg-[#1A171A] border border-white/15 p-1.5 text-slate-300 hover:text-white"
+                className="rounded-lg bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] p-1.5 text-[#4B5563] hover:text-[#1A171A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB] cursor-pointer"
                 aria-label="Previous week"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -1097,44 +1110,44 @@ export function InboundOutboundPage({
               <button
                 type="button"
                 onClick={() => setWeekOffset(0)}
-                className="rounded-lg bg-[#1A171A] border border-white/15 px-3 py-1.5 text-xs font-display font-bold text-[#F0ABFC] hover:border-[#E879F9]"
+                className="rounded-lg bg-[#F0ABFC]/25 border border-[#E879F9]/40 dark:bg-[#E879F9]/15 dark:border-[#E879F9]/40 px-3 py-1.5 text-xs font-display font-bold text-[#1A171A] dark:text-[#F0ABFC] hover:bg-[#F0ABFC]/40 cursor-pointer"
               >
                 Current Week
               </button>
               <button
                 type="button"
                 onClick={() => setWeekOffset((w) => w + 1)}
-                className="rounded-lg bg-[#1A171A] border border-white/15 p-1.5 text-slate-300 hover:text-white"
+                className="rounded-lg bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] p-1.5 text-[#4B5563] hover:text-[#1A171A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB] cursor-pointer"
                 aria-label="Next week"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
-              <span className="ml-2 font-display font-bold text-xs text-slate-200 font-tabular">
+              <span className="ml-2 font-display font-bold text-xs text-[#1A171A] dark:text-[#F9FAFB] font-tabular">
                 {weekDates[0].shortLabel} – {weekDates[6].shortLabel}
               </span>
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-3 text-[11px] text-slate-300">
+              <div className="flex items-center gap-3 text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF]">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#E879F9]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
                   Inbound Receiving
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-cyan-400" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
                   Outbound Delivery
                 </span>
               </div>
-              <div className="inline-flex rounded-xl bg-[#1A171A] p-1 border border-white/10">
+              <div className="inline-flex rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] p-1">
                 {(['Today', 'Week', 'Month'] as const).map((mode) => (
                   <button
                     key={mode}
                     type="button"
                     onClick={() => setScheduleRange(mode)}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-display font-bold transition-colors ${
+                    className={`rounded-lg px-2.5 py-1 text-xs leading-snug font-display font-bold transition-colors cursor-pointer ${
                       scheduleRange === mode
-                        ? 'bg-[#F0ABFC] text-[#1A171A]'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'bg-[#E879F9] text-[#1A171A] hover:bg-[#F0ABFC]'
+                        : 'text-[#4B5563] hover:text-[#1A171A] hover:bg-[#F0ABFC]/20 dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB]'
                     }`}
                   >
                     {mode}
@@ -1148,56 +1161,60 @@ export function InboundOutboundPage({
           {scheduleRange === 'Month' ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {scheduleCards.length === 0 ? (
-                <div className="col-span-full rounded-2xl bg-[#262326] border border-white/10 p-8 text-center text-xs text-slate-400">
+                <div className="col-span-full rounded-2xl bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] p-8 text-center text-xs text-[#4B5563] dark:text-[#9CA3AF]">
                   No inbound or outbound deliveries scheduled yet.
                 </div>
               ) : (
                 scheduleCards.map((card) => (
-                  <div
+                  <button
                     key={card.id}
-                    className={`rounded-2xl bg-[#262326] border p-4 space-y-2 ${
+                    type="button"
+                    onClick={() => setSelectedScheduleCard(card)}
+                    className={`w-full text-left rounded-2xl bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] p-4 shadow-xs hover:border-[#E879F9] transition-all cursor-pointer space-y-2 ${
                       card.kind === 'inbound'
-                        ? 'border-l-4 border-l-[#E879F9] border-white/10'
-                        : 'border-l-4 border-l-cyan-400 border-white/10'
+                        ? 'border-l-4 border-l-[#E879F9]'
+                        : 'border-l-4 border-l-amber-500'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-[11px] font-tabular">
-                      <span className="inline-flex items-center gap-1 text-[#F0ABFC] font-display font-bold">
+                    <div className="flex items-center justify-between text-xs leading-snug font-tabular">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-[#F0ABFC]/25 px-2 py-0.5 text-[#1A171A] dark:bg-[#E879F9]/15 dark:text-[#F0ABFC] font-display font-bold">
                         <Clock className="h-3 w-3" />
                         {card.date} · {card.time}
                       </span>
-                      <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-display font-bold uppercase text-white">
+                      <span className="rounded-full bg-[#F3F4F6] dark:bg-[#1A171A] px-2 py-0.5 text-xs leading-tight font-display font-bold uppercase text-[#1A171A] dark:text-[#F9FAFB]">
                         {card.kind}
                       </span>
                     </div>
-                    <div className="font-display font-bold text-sm text-white">
+                    <div className="font-display font-bold text-sm text-[#1A171A] dark:text-[#F9FAFB]">
                       {card.sku} · {SKU_MAP[card.sku]?.displayName}
                     </div>
-                    <p className="text-[11px] text-slate-400 truncate">
+                    <p className="text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF] truncate">
                       {card.title} ({card.refLabel})
                     </p>
-                    <div className="pt-2 border-t border-white/10 grid grid-cols-2 gap-2 text-[11px] font-tabular">
+                    <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#332F33] grid grid-cols-2 gap-2 text-xs leading-snug font-tabular">
                       <div>
-                        <span className="text-slate-400 block">
+                        <span className="text-[#4B5563] dark:text-[#9CA3AF] block">
                           {card.kind === 'inbound' ? 'Received' : 'Dispatched'}
                         </span>
-                        <span className="font-display font-bold text-white">
+                        <span className="font-display font-bold text-[#1A171A] dark:text-[#F9FAFB]">
                           {card.casesMoved}c ({card.piecesMoved.toLocaleString('en-IN')} pcs)
                         </span>
                       </div>
                       <div className="text-right">
-                        <span className="text-slate-400 block">Left to Deliver</span>
-                        <span className="font-display font-bold text-[#F0ABFC]">
+                        <span className="text-[#4B5563] dark:text-[#9CA3AF] block">
+                          Left to Deliver
+                        </span>
+                        <span className="font-display font-bold text-[#1A171A] dark:text-[#F0ABFC]">
                           {card.remainingCases}c ({card.remainingPieces.toLocaleString('en-IN')} pcs)
                         </span>
                       </div>
                     </div>
-                  </div>
+                  </button>
                 ))
               )}
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-2xl bg-[#262326] border border-white/10">
+            <div className="overflow-x-auto rounded-2xl bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] shadow-xs">
               <div
                 className={
                   scheduleRange === 'Today' ? 'min-w-[460px]' : 'min-w-[980px]'
@@ -1205,13 +1222,13 @@ export function InboundOutboundPage({
               >
                 {/* Header Row: Time + Mon..Sun */}
                 <div
-                  className={`grid border-b border-white/10 bg-[#1A171A]/70 ${
+                  className={`grid border-b border-[#E5E7EB] dark:border-[#332F33] bg-[#F3F4F6] dark:bg-[#1A171A] ${
                     scheduleRange === 'Today'
                       ? 'grid-cols-[84px_1fr]'
                       : 'grid-cols-[84px_repeat(7,1fr)]'
                   }`}
                 >
-                  <div className="p-3 text-[11px] font-display font-bold uppercase text-slate-400">
+                  <div className="p-3 text-xs leading-snug font-display font-bold uppercase text-[#4B5563] dark:text-[#9CA3AF]">
                     Slot
                   </div>
                   {(scheduleRange === 'Today'
@@ -1222,16 +1239,18 @@ export function InboundOutboundPage({
                     return (
                       <div
                         key={day.ymd}
-                        className={`p-3 border-l border-white/10 text-center ${
-                          isToday ? 'bg-[#E879F9]/10' : ''
+                        className={`p-3 border-l border-[#E5E7EB] dark:border-[#332F33] text-center ${
+                          isToday ? 'bg-[#F0ABFC]/25 dark:bg-[#E879F9]/15' : ''
                         }`}
                       >
-                        <div className="font-display font-bold text-xs text-white">
+                        <div className="font-display font-bold text-xs text-[#1A171A] dark:text-[#F9FAFB]">
                           {day.dayName}
                         </div>
                         <div
-                          className={`text-[10px] font-tabular ${
-                            isToday ? 'text-[#E879F9] font-bold' : 'text-slate-400'
+                          className={`text-xs leading-tight font-tabular ${
+                            isToday
+                              ? 'text-[#1A171A] dark:text-[#F0ABFC] font-bold'
+                              : 'text-[#4B5563] dark:text-[#9CA3AF]'
                           }`}
                         >
                           {day.shortLabel}
@@ -1242,7 +1261,7 @@ export function InboundOutboundPage({
                 </div>
 
                 {/* Hourly Rows (07:00 - 18:00) */}
-                <div className="divide-y divide-white/5">
+                <div className="divide-y divide-[#E5E7EB] dark:divide-[#332F33]">
                   {SCHEDULE_HOURS.map((hour) => {
                     const cols =
                       scheduleRange === 'Today'
@@ -1258,7 +1277,7 @@ export function InboundOutboundPage({
                             : 'grid-cols-[84px_repeat(7,1fr)]'
                         }`}
                       >
-                        <div className="p-2.5 text-[11px] font-display font-semibold font-tabular text-slate-400 flex items-start justify-end pr-3">
+                        <div className="p-2.5 text-xs leading-snug font-display font-semibold font-tabular text-[#4B5563] dark:text-[#9CA3AF] flex items-start justify-end pr-3">
                           {hour}
                         </div>
 
@@ -1270,48 +1289,52 @@ export function InboundOutboundPage({
                           return (
                             <div
                               key={`${day.ymd}-${hour}`}
-                              className="p-1.5 border-l border-white/10 space-y-1.5 hover:bg-white/[0.02]"
+                              className="p-1.5 border-l border-[#E5E7EB] dark:border-[#332F33] space-y-1.5 hover:bg-[#F3F4F6]/60 dark:hover:bg-white/[0.02]"
                             >
                               {cellCards.map((card) => (
-                                <div
+                                <button
                                   key={card.id}
-                                  className={`rounded-xl p-2 bg-[#1A171A] border text-[10px] space-y-1 shadow-xs ${
+                                  type="button"
+                                  onClick={() => setSelectedScheduleCard(card)}
+                                  className={`w-full text-left rounded-xl p-2 bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] text-xs leading-tight space-y-1 shadow-2xs hover:border-[#E879F9] transition-colors cursor-pointer ${
                                     card.kind === 'inbound'
-                                      ? 'border-l-[3px] border-l-[#E879F9] border-white/10'
-                                      : 'border-l-[3px] border-l-cyan-400 border-white/10'
+                                      ? 'border-l-[3px] border-l-[#E879F9]'
+                                      : 'border-l-[3px] border-l-amber-500'
                                   }`}
                                 >
                                   <div className="flex items-center justify-between gap-1 font-tabular">
-                                    <span className="font-display font-bold text-white truncate">
+                                    <span className="font-display font-bold text-[#1A171A] dark:text-[#F9FAFB] truncate">
                                       {card.sku}
                                     </span>
                                     <span
                                       className={
                                         card.kind === 'inbound'
-                                          ? 'text-[#F0ABFC] font-bold'
-                                          : 'text-cyan-300 font-bold'
+                                          ? 'text-[#1A171A] dark:text-[#F0ABFC] font-bold'
+                                          : 'text-amber-700 dark:text-amber-400 font-bold'
                                       }
                                     >
                                       {card.time}
                                     </span>
                                   </div>
-                                  <div className="text-slate-300 font-tabular flex items-center justify-between gap-1">
+                                  <div className="text-[#4B5563] dark:text-slate-300 font-tabular flex items-center justify-between gap-1">
                                     <span>
                                       {card.kind === 'inbound' ? 'Rec:' : 'Out:'}{' '}
-                                      <strong>{card.casesMoved}c</strong> (
-                                      {card.piecesMoved}p)
+                                      <strong className="text-[#1A171A] dark:text-[#F9FAFB]">
+                                        {card.casesMoved}c
+                                      </strong>{' '}
+                                      ({card.piecesMoved}p)
                                     </span>
                                   </div>
-                                  <div className="text-slate-400 font-tabular flex items-center justify-between gap-1 pt-0.5 border-t border-white/10">
+                                  <div className="text-[#4B5563] dark:text-[#9CA3AF] font-tabular flex items-center justify-between gap-1 pt-0.5 border-t border-[#E5E7EB] dark:border-[#332F33]">
                                     <span className="inline-flex items-center gap-0.5">
                                       <Layers className="h-2.5 w-2.5" />
                                       Left:
                                     </span>
-                                    <span className="font-display font-bold text-white">
+                                    <span className="font-display font-bold text-[#1A171A] dark:text-[#F0ABFC]">
                                       {card.remainingCases}c ({card.remainingPieces}p)
                                     </span>
                                   </div>
-                                </div>
+                                </button>
                               ))}
                             </div>
                           );
@@ -1325,14 +1348,123 @@ export function InboundOutboundPage({
           )}
 
           {/* Unscheduled / Archive Summary Footer */}
-          <div className="rounded-xl bg-[#262326] border border-white/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+          <div className="rounded-xl bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#4B5563] dark:text-[#9CA3AF]">
             <span className="inline-flex items-center gap-1.5">
               <PackageCheck className="h-4 w-4 text-[#E879F9]" />
               Showing live Firestore schedule across all 5 warehouse zones
             </span>
-            <span className="font-tabular text-[11px] text-slate-400">
+            <span className="font-tabular text-xs leading-snug">
               {scheduleCards.length} total scheduled dock operations
             </span>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Glassmorphic Weekly Schedule Detail Pop-Over */}
+      {selectedScheduleCard && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="schedule-detail-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedScheduleCard(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 glass-backdrop"
+        >
+          <div className="w-full max-w-lg rounded-[28px] glass-surface p-6 space-y-4 text-[#1A171A] dark:text-[#F9FAFB]">
+            <div className="flex items-start justify-between gap-3 border-b border-white/25 dark:border-white/15 pb-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#E879F9] text-[#1A171A]">
+                  <CalendarDays className="h-4.5 w-4.5" aria-hidden="true" />
+                </span>
+                <div>
+                  <h3
+                    id="schedule-detail-title"
+                    className="font-display text-base font-bold"
+                  >
+                    {selectedScheduleCard.kind === 'inbound'
+                      ? 'Scheduled Inbound Delivery'
+                      : 'Scheduled Outbound Dispatch'}
+                  </h3>
+                  <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] font-tabular">
+                    {selectedScheduleCard.date} · {selectedScheduleCard.time}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedScheduleCard(null)}
+                aria-label="Close schedule detail"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl glass-pill text-[#4B5563] hover:text-[#1A171A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB] cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="rounded-2xl glass-pill p-4 space-y-2 text-xs">
+              <div className="flex justify-between gap-2">
+                <span className="text-[#4B5563] dark:text-[#9CA3AF]">SKU:</span>
+                <strong className="font-display">
+                  {selectedScheduleCard.sku} ·{' '}
+                  {SKU_MAP[selectedScheduleCard.sku]?.displayName}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#4B5563] dark:text-[#9CA3AF]">
+                  {selectedScheduleCard.kind === 'inbound' ? 'Supplier:' : 'Customer:'}
+                </span>
+                <strong className="text-right">{selectedScheduleCard.title}</strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#4B5563] dark:text-[#9CA3AF]">Reference:</span>
+                <strong className="font-tabular text-right">
+                  {selectedScheduleCard.refLabel}
+                </strong>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="rounded-2xl glass-pill p-3.5">
+                <span className="text-[#4B5563] dark:text-[#9CA3AF] block">
+                  {selectedScheduleCard.kind === 'inbound'
+                    ? 'Received Quantity'
+                    : 'Dispatched Quantity'}
+                </span>
+                <strong className="font-display text-lg font-bold font-tabular">
+                  {selectedScheduleCard.casesMoved}c (
+                  {selectedScheduleCard.piecesMoved.toLocaleString('en-IN')} pcs)
+                </strong>
+              </div>
+              <div className="rounded-2xl glass-pill p-3.5">
+                <span className="text-[#4B5563] dark:text-[#9CA3AF] block">
+                  Remaining Left to Deliver
+                </span>
+                <strong className="font-display text-lg font-bold text-[#1A171A] dark:text-[#F0ABFC] font-tabular">
+                  {selectedScheduleCard.remainingCases}c (
+                  {selectedScheduleCard.remainingPieces.toLocaleString('en-IN')} pcs)
+                </strong>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedScheduleCard(null);
+                  setTab('dock');
+                }}
+                className="min-h-[44px] rounded-2xl glass-pill px-4 py-2 text-xs font-display font-bold hover:bg-white/75 dark:hover:bg-white/15 cursor-pointer"
+              >
+                Open Dock Split-View
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedScheduleCard(null)}
+                className="min-h-[44px] rounded-2xl bg-[#E879F9] px-5 py-2 text-xs font-display font-bold text-[#1A171A] hover:bg-[#F0ABFC] cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

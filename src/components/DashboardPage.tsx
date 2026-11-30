@@ -353,16 +353,16 @@ export function DashboardPage({
     <div className="space-y-6 pb-8">
       {/* Billing Isolation Notice */}
       {isBilling && (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 flex items-center justify-between gap-3">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/90 dark:border-emerald-500/30 dark:bg-emerald-500/15 px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" />
-            <p className="text-xs font-medium text-emerald-900">
+            <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+            <p className="text-xs font-medium text-emerald-900 dark:text-emerald-100">
               <span className="font-display font-bold">Verified Financial Isolation:</span>{' '}
               All valuation and movement totals below strictly reflect{' '}
               <span className="font-semibold">Senior-Manager-Approved</span> floor inventory snapshots.
             </p>
           </div>
-          <span className="text-[11px] font-display font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white text-emerald-800 border border-emerald-200 shrink-0">
+          <span className="text-xs leading-snug font-display font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white text-emerald-800 border border-emerald-200 dark:bg-[#1A171A] dark:text-emerald-300 dark:border-emerald-500/30 shrink-0">
             Approved Only
           </span>
         </div>
@@ -371,14 +371,14 @@ export function DashboardPage({
       {/* 1. Executive Hero KPI Row (4 Cards) */}
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* KPI 1: Total Stock Valuation (₹) */}
-        <div className="rounded-2xl bg-white border border-slate-200/80 p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between">
+        <div className="rounded-2xl bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-display font-bold uppercase tracking-wider text-slate-500">
-                <IndianRupee className="h-3.5 w-3.5 text-[#1A171A]" />
+              <span className="inline-flex items-center gap-1.5 text-xs leading-snug font-display font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#9CA3AF]">
+                <IndianRupee className="h-3.5 w-3.5 text-[#1A171A] dark:text-[#D9F93E]" />
                 Total Stock Valuation
               </span>
-              <div className="mt-2 font-display font-bold text-3xl tracking-tight text-[#1A171A] font-tabular">
+              <div className="mt-2 font-display font-bold text-3xl tracking-tight text-[#1A171A] dark:text-[#F9FAFB] font-tabular">
                 {formatINR(valuation.visibleTotal)}
               </div>
             </div>
@@ -386,10 +386,10 @@ export function DashboardPage({
               type="button"
               onClick={() => setShowRateEditor((v) => !v)}
               title="Configure per-SKU wholesale rate (₹)"
-              className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-display font-semibold border transition-colors ${
+              className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs leading-snug font-display font-semibold border transition-colors cursor-pointer ${
                 showRateEditor
-                  ? 'bg-[#1A171A] text-[#D9F93E] border-[#1A171A]'
-                  : 'bg-[#F3F4F6] text-slate-700 border-slate-200 hover:bg-slate-200/70'
+                  ? 'bg-[#D9F93E] text-[#1A171A] border-[#D9F93E] font-bold'
+                  : 'bg-[#F3F4F6] text-[#1A171A] border-[#E5E7EB] hover:bg-slate-200/70 dark:bg-[#1A171A] dark:text-[#F9FAFB] dark:border-[#332F33] dark:hover:bg-white/10'
               }`}
             >
               <SlidersHorizontal className="h-3 w-3" />
@@ -397,17 +397,17 @@ export function DashboardPage({
             </button>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-tabular">
+          <div className="mt-4 pt-3 border-t border-[#E5E7EB] dark:border-[#332F33] flex items-center justify-between text-xs">
+            <span className="text-[#4B5563] dark:text-[#9CA3AF] font-tabular">
               {valuation.visiblePieces.toLocaleString('en-IN')} bottles total
             </span>
             {!isBilling && valuation.pendingDelta !== 0 ? (
-              <span className="font-display font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full font-tabular">
+              <span className="font-display font-semibold text-amber-700 bg-amber-50 dark:bg-amber-500/15 dark:text-amber-300 px-2 py-0.5 rounded-full font-tabular">
                 {valuation.pendingDelta >= 0 ? '+' : ''}
                 {formatINR(valuation.pendingDelta)} pending
               </span>
             ) : (
-              <span className="font-display font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+              <span className="font-display font-semibold text-emerald-700 bg-emerald-50 dark:bg-emerald-500/15 dark:text-emerald-300 px-2 py-0.5 rounded-full">
                 100% verified
               </span>
             )}
@@ -415,18 +415,20 @@ export function DashboardPage({
         </div>
 
         {/* KPI 2: Active Floor Stock & Coverage */}
-        <div className="rounded-2xl bg-white border border-slate-200/80 p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between">
+        <div className="rounded-2xl bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-display font-bold uppercase tracking-wider text-slate-500">
-                <Boxes className="h-3.5 w-3.5 text-[#1A171A]" />
+              <span className="inline-flex items-center gap-1.5 text-xs leading-snug font-display font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#9CA3AF]">
+                <Boxes className="h-3.5 w-3.5 text-[#1A171A] dark:text-[#D9F93E]" />
                 Active Floor Stock
               </span>
               <div className="mt-2 flex items-baseline gap-2">
-                <span className="font-display font-bold text-3xl tracking-tight text-[#1A171A] font-tabular">
+                <span className="font-display font-bold text-3xl tracking-tight text-[#1A171A] dark:text-[#F9FAFB] font-tabular">
                   {summary.totalCases.toLocaleString('en-IN')}
                 </span>
-                <span className="text-xs font-medium text-slate-500">cases</span>
+                <span className="text-xs font-medium text-[#4B5563] dark:text-[#9CA3AF]">
+                  cases
+                </span>
               </div>
             </div>
             <span className="inline-flex items-center rounded-xl bg-[#D9F93E] text-[#1A171A] px-2.5 py-1 text-xs font-display font-bold font-tabular">
@@ -442,7 +444,7 @@ export function DashboardPage({
               size="md"
               label="Floor spatial occupancy"
             />
-            <div className="flex items-center justify-between text-[11px] text-slate-500 font-tabular">
+            <div className="flex items-center justify-between text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF] font-tabular">
               <span>
                 {summary.occupiedSqFt.toFixed(1)} / {TOTAL_STOCKABLE_SQ_FT} sq ft used
               </span>
@@ -454,30 +456,32 @@ export function DashboardPage({
         </div>
 
         {/* KPI 3: Net Monthly Movement */}
-        <div className="rounded-2xl bg-white border border-slate-200/80 p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between">
+        <div className="rounded-2xl bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-display font-bold uppercase tracking-wider text-slate-500">
-                <TrendingUp className="h-3.5 w-3.5 text-[#1A171A]" />
+              <span className="inline-flex items-center gap-1.5 text-xs leading-snug font-display font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#9CA3AF]">
+                <TrendingUp className="h-3.5 w-3.5 text-[#1A171A] dark:text-[#D9F93E]" />
                 Net Movement ({activeMonthStat.label})
               </span>
-              <div className="mt-2 font-display font-bold text-3xl tracking-tight text-[#1A171A] font-tabular">
+              <div className="mt-2 font-display font-bold text-3xl tracking-tight text-[#1A171A] dark:text-[#F9FAFB] font-tabular">
                 {netMovement >= 0 ? '+' : ''}
                 {netMovement.toLocaleString('en-IN')}{' '}
-                <span className="text-sm font-medium text-slate-500">cases</span>
+                <span className="text-sm font-medium text-[#4B5563] dark:text-[#9CA3AF]">
+                  cases
+                </span>
               </div>
             </div>
-            <span className="inline-flex items-center rounded-xl bg-slate-100 text-[#1A171A] px-2.5 py-1 text-[11px] font-display font-semibold">
+            <span className="inline-flex items-center rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] text-[#1A171A] dark:text-[#F9FAFB] px-2.5 py-1 text-xs leading-snug font-display font-semibold">
               {activeMonthStat.loadCount + activeMonthStat.deliveryCount} ops
             </span>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-tabular">
-            <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+          <div className="mt-4 pt-3 border-t border-[#E5E7EB] dark:border-[#332F33] flex items-center justify-between text-xs font-tabular">
+            <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
               <ArrowDownLeft className="h-3.5 w-3.5" />+
               {activeMonthStat.inboundCases.toLocaleString('en-IN')} Inbound
             </span>
-            <span className="inline-flex items-center gap-1 font-semibold text-rose-600">
+            <span className="inline-flex items-center gap-1 font-semibold text-rose-600 dark:text-rose-400">
               <ArrowUpRight className="h-3.5 w-3.5" />-
               {activeMonthStat.outboundCases.toLocaleString('en-IN')} Outbound
             </span>
@@ -485,10 +489,10 @@ export function DashboardPage({
         </div>
 
         {/* KPI 4: Risk & Approvals */}
-        <div className="rounded-2xl bg-[#1A171A] text-white border border-[#262326] p-5 shadow-sm flex flex-col justify-between">
+        <div className="rounded-2xl bg-[#1A171A] text-white border border-[#262326] dark:bg-[#262326] dark:border-[#332F33] p-5 shadow-sm flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-display font-bold uppercase tracking-wider text-slate-400">
+              <span className="inline-flex items-center gap-1.5 text-xs leading-snug font-display font-bold uppercase tracking-wider text-slate-400">
                 <ShieldAlert className="h-3.5 w-3.5 text-[#D9F93E]" />
                 Risk & Approvals
               </span>
@@ -503,13 +507,13 @@ export function DashboardPage({
               <button
                 type="button"
                 onClick={onOpenApprovals}
-                className="inline-flex items-center gap-1 rounded-xl bg-[#D9F93E] text-[#1A171A] px-2.5 py-1.5 text-[11px] font-display font-bold hover:brightness-95 transition"
+                className="inline-flex items-center gap-1 rounded-xl bg-[#D9F93E] text-[#1A171A] px-2.5 py-1.5 text-xs leading-snug font-display font-bold hover:brightness-95 transition cursor-pointer"
               >
                 Review
                 <ArrowRight className="h-3 w-3" />
               </button>
             ) : (
-              <span className="inline-flex items-center rounded-xl bg-white/10 text-[#D9F93E] px-2.5 py-1 text-[11px] font-display font-bold">
+              <span className="inline-flex items-center rounded-xl bg-white/10 text-[#D9F93E] px-2.5 py-1 text-xs leading-snug font-display font-bold">
                 {riskMetrics.expiringSoonCount} near-expiry
               </span>
             )}
@@ -523,7 +527,7 @@ export function DashboardPage({
             <button
               type="button"
               onClick={() => onOpenFloorMap('All')}
-              className="text-[#D9F93E] hover:underline font-display font-semibold"
+              className="text-[#D9F93E] hover:underline font-display font-semibold cursor-pointer"
             >
               Inspect Map →
             </button>
@@ -531,105 +535,120 @@ export function DashboardPage({
         </div>
       </section>
 
-      {/* Collapsible Per-SKU Wholesale Price Editor (₹) */}
+      {/* Floating Glassmorphic Wholesale Rate Sheet Modal (₹) */}
       {showRateEditor && (
-        <section className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <h3 className="font-display font-bold text-base text-[#1A171A]">
-                Wholesale Rate Sheet (₹ per Case)
-              </h3>
-              <p className="text-xs text-slate-500">
-                {canEditPrices
-                  ? 'Update wholesale prices per case — Total Stock Valuation recalculates live in ₹.'
-                  : 'Read-only wholesale price reference per SKU.'}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                type="search"
-                value={rateSearch}
-                onChange={(e) => setRateSearch(e.target.value)}
-                placeholder="Filter SKU or brand…"
-                className="rounded-xl border border-slate-200 bg-[#F3F4F6] px-3 py-1.5 text-xs text-[#1A171A] focus:outline-none focus:ring-2 focus:ring-[#1A171A]"
-              />
-              <button
-                type="button"
-                onClick={() => setShowRateEditor(false)}
-                className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 max-h-64 overflow-y-auto panel-scroll pr-1">
-            {filteredRateSkus.map((sku) => {
-              const value = skuPrices[sku.sku] ?? sku.unitPriceINR;
-              return (
-                <div
-                  key={sku.sku}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-[#F3F4F6]/60 px-3 py-2"
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="rates-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowRateEditor(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 glass-backdrop"
+        >
+          <section className="w-full max-w-4xl max-h-[86dvh] rounded-[28px] glass-surface p-5 sm:p-6 flex flex-col gap-4 overflow-hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-white/25 dark:border-white/15 pb-3">
+              <div>
+                <h3
+                  id="rates-modal-title"
+                  className="font-display font-bold text-base sm:text-lg text-[#1A171A] dark:text-[#F9FAFB]"
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: getSkuFillHsl(sku) }}
-                      />
-                      <span className="font-display font-bold text-xs text-[#1A171A]">
-                        {sku.sku}
-                      </span>
+                  Wholesale Rate Sheet (₹ per Case)
+                </h3>
+                <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF]">
+                  {canEditPrices
+                    ? 'Update wholesale prices per case — Total Stock Valuation recalculates live in ₹.'
+                    : 'Read-only wholesale price reference per SKU.'}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="search"
+                  value={rateSearch}
+                  onChange={(e) => setRateSearch(e.target.value)}
+                  placeholder="Filter SKU or brand…"
+                  className="min-h-[44px] rounded-2xl glass-pill px-3.5 py-2 text-xs text-[#1A171A] dark:text-[#F9FAFB] placeholder:text-[#4B5563] dark:placeholder:text-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#D9F93E]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowRateEditor(false)}
+                  className="min-h-[44px] rounded-2xl glass-pill px-4 py-2 text-xs font-display font-bold text-[#1A171A] dark:text-[#F9FAFB] hover:bg-white/75 dark:hover:bg-white/15 cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 overflow-y-auto panel-scroll pr-1">
+              {filteredRateSkus.map((sku) => {
+                const value = skuPrices[sku.sku] ?? sku.unitPriceINR;
+                return (
+                  <div
+                    key={sku.sku}
+                    className="flex items-center justify-between gap-2 rounded-2xl glass-pill px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: getSkuFillHsl(sku) }}
+                        />
+                        <span className="font-display font-bold text-xs text-[#1A171A] dark:text-[#F9FAFB]">
+                          {sku.sku}
+                        </span>
+                      </div>
+                      <p className="text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF] truncate">
+                        {sku.displayName}
+                      </p>
                     </div>
-                    <p className="text-[11px] text-slate-500 truncate">{sku.displayName}</p>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className="text-xs text-[#4B5563] dark:text-[#9CA3AF]">₹</span>
+                      <input
+                        type="number"
+                        min={1}
+                        step={5}
+                        disabled={!canEditPrices}
+                        value={value}
+                        onChange={(e) => {
+                          const parsed = Number(e.target.value);
+                          if (Number.isFinite(parsed) && parsed > 0) {
+                            onUpdateSkuPrice(sku.sku, parsed);
+                          }
+                        }}
+                        className="w-20 min-h-[38px] rounded-xl border border-[#E5E7EB] bg-white/85 dark:border-white/20 dark:bg-[#1A171A]/85 px-2 py-1 text-right text-xs font-display font-bold font-tabular text-[#1A171A] dark:text-[#F9FAFB] disabled:opacity-60"
+                      />
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <span className="text-xs text-slate-500">₹</span>
-                    <input
-                      type="number"
-                      min={1}
-                      step={5}
-                      disabled={!canEditPrices}
-                      value={value}
-                      onChange={(e) => {
-                        const parsed = Number(e.target.value);
-                        if (Number.isFinite(parsed) && parsed > 0) {
-                          onUpdateSkuPrice(sku.sku, parsed);
-                        }
-                      }}
-                      className="w-20 rounded-lg border border-slate-200 bg-white px-2 py-1 text-right text-xs font-display font-bold font-tabular text-[#1A171A] disabled:opacity-60"
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+                );
+              })}
+            </div>
+          </section>
+        </div>
       )}
 
       {/* 2. Connected Monthly Analytics Timeline */}
-      <section className="rounded-2xl bg-white border border-slate-200/80 p-5 shadow-xs space-y-5">
+      <section className="rounded-2xl bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] p-5 shadow-xs space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="font-display font-bold text-lg text-[#1A171A]">
+              <h2 className="font-display font-bold text-lg text-[#1A171A] dark:text-[#F9FAFB]">
                 Connected Monthly Analytics Timeline
               </h2>
-              <span className="rounded-full bg-[#D9F93E] text-[#1A171A] px-2.5 py-0.5 text-[11px] font-display font-bold">
+              <span className="rounded-full bg-[#D9F93E] text-[#1A171A] px-2.5 py-0.5 text-xs leading-snug font-display font-bold">
                 {MONTHS_SHORT[selectedMonth]} Overview
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] mt-0.5">
               Click any month node to inspect peak inbound, peak outbound, and warehouse health score.
             </p>
           </div>
-          <div className="flex items-center gap-3 text-xs text-slate-500 font-tabular">
+          <div className="flex items-center gap-3 text-xs text-[#4B5563] dark:text-[#9CA3AF] font-tabular">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-[#D9F93E] border border-[#1A171A]" />
               Selected Month
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#1A171A]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#1A171A] dark:bg-[#F9FAFB]" />
               Active Ops Recorded
             </span>
           </div>
@@ -639,7 +658,7 @@ export function DashboardPage({
         <div className="relative overflow-x-auto pb-2">
           <div className="min-w-[680px] relative pt-2 pb-1">
             <div
-              className="absolute left-6 right-6 top-6 h-[2px] bg-slate-200"
+              className="absolute left-6 right-6 top-6 h-[2px] bg-[#E5E7EB] dark:bg-[#332F33]"
               aria-hidden="true"
             />
             <div className="relative grid grid-cols-12 gap-1">
@@ -651,15 +670,15 @@ export function DashboardPage({
                     key={m.label}
                     type="button"
                     onClick={() => setSelectedMonth(m.monthIdx)}
-                    className="group flex flex-col items-center gap-2 focus:outline-none"
+                    className="group flex flex-col items-center gap-2 focus:outline-none cursor-pointer"
                   >
                     <span
                       className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full text-xs font-display font-bold transition-all font-tabular ${
                         isSelected
                           ? 'bg-[#D9F93E] text-[#1A171A] ring-4 ring-[#D9F93E]/35 scale-110 shadow-sm border border-[#1A171A]'
                           : hasActivity
-                          ? 'bg-[#1A171A] text-white group-hover:scale-105'
-                          : 'bg-[#F3F4F6] text-slate-500 border border-slate-300 group-hover:border-[#1A171A]'
+                          ? 'bg-[#1A171A] text-white dark:bg-[#F9FAFB] dark:text-[#1A171A] group-hover:scale-105'
+                          : 'bg-[#F3F4F6] text-[#4B5563] border border-[#E5E7EB] dark:bg-[#1A171A] dark:text-[#9CA3AF] dark:border-[#332F33] group-hover:border-[#1A171A] dark:group-hover:border-[#D9F93E]'
                       }`}
                     >
                       {m.monthIdx + 1}
@@ -667,8 +686,8 @@ export function DashboardPage({
                     <span
                       className={`text-xs font-display ${
                         isSelected
-                          ? 'font-bold text-[#1A171A]'
-                          : 'font-medium text-slate-500 group-hover:text-[#1A171A]'
+                          ? 'font-bold text-[#1A171A] dark:text-[#D9F93E]'
+                          : 'font-medium text-[#4B5563] dark:text-[#9CA3AF] group-hover:text-[#1A171A] dark:group-hover:text-[#F9FAFB]'
                       }`}
                     >
                       {m.label}
@@ -682,47 +701,47 @@ export function DashboardPage({
 
         {/* Connected Metrics Cards for Selected Month */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
-          <div className="rounded-xl bg-[#F3F4F6]/80 border border-slate-200/70 p-4 flex items-center justify-between gap-3">
+          <div className="rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] p-4 flex items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] font-display font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-xs leading-snug font-display font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#9CA3AF]">
                 Peak Inbound
               </p>
-              <p className="mt-1 font-display font-bold text-lg text-[#1A171A] font-tabular">
+              <p className="mt-1 font-display font-bold text-lg text-[#1A171A] dark:text-[#F9FAFB] font-tabular">
                 {activeMonthStat.inboundCases.toLocaleString('en-IN')} cases
               </p>
-              <p className="text-[11px] text-slate-500 mt-0.5 font-tabular">
+              <p className="text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF] mt-0.5 font-tabular">
                 Peak day: {activeMonthStat.peakInboundDay}
               </p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 flex items-center justify-center shrink-0">
               <ArrowDownLeft className="h-5 w-5" />
             </div>
           </div>
 
-          <div className="rounded-xl bg-[#F3F4F6]/80 border border-slate-200/70 p-4 flex items-center justify-between gap-3">
+          <div className="rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] p-4 flex items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] font-display font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-xs leading-snug font-display font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#9CA3AF]">
                 Peak Outbound
               </p>
-              <p className="mt-1 font-display font-bold text-lg text-[#1A171A] font-tabular">
+              <p className="mt-1 font-display font-bold text-lg text-[#1A171A] dark:text-[#F9FAFB] font-tabular">
                 {activeMonthStat.outboundCases.toLocaleString('en-IN')} cases
               </p>
-              <p className="text-[11px] text-slate-500 mt-0.5 font-tabular">
+              <p className="text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF] mt-0.5 font-tabular">
                 Peak day: {activeMonthStat.peakOutboundDay}
               </p>
             </div>
-            <div className="h-10 w-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400 flex items-center justify-center shrink-0">
               <ArrowUpRight className="h-5 w-5" />
             </div>
           </div>
 
-          <div className="rounded-xl bg-[#F3F4F6]/80 border border-slate-200/70 p-4 space-y-2">
+          <div className="rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] p-4 space-y-2">
             <div className="flex items-center justify-between">
-              <p className="text-[11px] font-display font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-xs leading-snug font-display font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#9CA3AF]">
                 Daily Warehouse Health Score
               </p>
-              <span className="inline-flex items-center gap-1 font-display font-bold text-base text-[#1A171A] font-tabular">
-                <Activity className="h-4 w-4 text-emerald-600" />
+              <span className="inline-flex items-center gap-1 font-display font-bold text-base text-[#1A171A] dark:text-[#D9F93E] font-tabular">
+                <Activity className="h-4 w-4 text-emerald-600 dark:text-[#D9F93E]" />
                 {activeMonthStat.healthScore}%
               </span>
             </div>
@@ -733,7 +752,7 @@ export function DashboardPage({
               size="md"
               label="Warehouse Health Score"
             />
-            <p className="text-[11px] text-slate-500 font-tabular">
+            <p className="text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF] font-tabular">
               {activeMonthStat.damagedBottles} damaged pcs · {pendingApprovalCount} pending queue
             </p>
           </div>
@@ -741,16 +760,16 @@ export function DashboardPage({
       </section>
 
       {/* 3. Monthly SKU Performance Gantt Chart */}
-      <section className="rounded-2xl bg-white border border-slate-200/80 p-5 shadow-xs space-y-4">
+      <section className="rounded-2xl bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] p-5 shadow-xs space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[#1A171A]" />
-              <h2 className="font-display font-bold text-lg text-[#1A171A]">
+              <Layers className="h-4 w-4 text-[#1A171A] dark:text-[#D9F93E]" />
+              <h2 className="font-display font-bold text-lg text-[#1A171A] dark:text-[#F9FAFB]">
                 Monthly SKU Performance & Turnover Gantt
               </h2>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] mt-0.5">
               Overlapping horizontal spans track active floor dwell window and fulfillment velocity across JAN–DEC.
             </p>
           </div>
@@ -761,10 +780,10 @@ export function DashboardPage({
                 key={brand}
                 type="button"
                 onClick={() => setGanttBrand(brand)}
-                className={`rounded-xl px-2.5 py-1 text-xs font-display font-semibold transition-colors ${
+                className={`rounded-xl px-2.5 py-1 text-xs font-display font-semibold transition-colors cursor-pointer ${
                   ganttBrand === brand
-                    ? 'bg-[#1A171A] text-[#D9F93E]'
-                    : 'bg-[#F3F4F6] text-slate-600 hover:bg-slate-200'
+                    ? 'bg-[#D9F93E] text-[#1A171A] font-bold'
+                    : 'bg-[#F3F4F6] text-[#4B5563] hover:bg-slate-200 dark:bg-[#1A171A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB]'
                 }`}
               >
                 {brand}
@@ -774,16 +793,18 @@ export function DashboardPage({
         </div>
 
         <div className="overflow-x-auto">
-          <div className="min-w-[760px]">
+          <div className="min-w-[780px]">
             {/* Month Grid Header */}
-            <div className="grid grid-cols-[170px_1fr_95px] items-center border-b border-slate-200 pb-2 text-[11px] font-display font-bold uppercase tracking-wider text-slate-400">
-              <span>SKU / Brand</span>
+            <div className="grid grid-cols-[175px_1fr_95px] items-center border-b border-[#E5E7EB] dark:border-[#332F33] pb-2 text-xs leading-snug font-display font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#9CA3AF]">
+              <span className="sticky left-0 z-10 bg-white dark:bg-[#262326] pr-2">SKU / Brand</span>
               <div className="grid grid-cols-12 text-center">
                 {MONTHS_UPPER.map((m, idx) => (
                   <span
                     key={m}
                     className={
-                      idx === selectedMonth ? 'text-[#1A171A] underline decoration-[#D9F93E] decoration-2 underline-offset-4' : ''
+                      idx === selectedMonth
+                        ? 'text-[#1A171A] dark:text-[#D9F93E] underline decoration-[#D9F93E] decoration-2 underline-offset-4'
+                        : ''
                     }
                   >
                     {m}
@@ -794,9 +815,9 @@ export function DashboardPage({
             </div>
 
             {/* Gantt Rows */}
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[#E5E7EB] dark:divide-[#332F33]">
               {ganttRows.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-500">
+                <div className="py-8 text-center text-xs text-[#4B5563] dark:text-[#9CA3AF]">
                   No active SKUs match this brand filter yet.
                 </div>
               ) : (
@@ -810,24 +831,24 @@ export function DashboardPage({
                   return (
                     <div
                       key={row.def.sku}
-                      className="grid grid-cols-[170px_1fr_95px] items-center py-2.5 gap-2 hover:bg-[#F3F4F6]/50 transition-colors rounded-lg px-1"
+                      className="grid grid-cols-[175px_1fr_95px] items-center py-2.5 gap-2 hover:bg-[#F3F4F6]/60 dark:hover:bg-white/[0.03] transition-colors rounded-lg px-1"
                     >
-                      <div className="min-w-0 pr-2">
+                      <div className="sticky left-0 z-10 bg-white dark:bg-[#262326] min-w-0 pr-2">
                         <div className="flex items-center gap-1.5">
                           <span
                             className="h-2.5 w-2.5 rounded-full shrink-0"
                             style={{ backgroundColor: fill }}
                           />
-                          <span className="font-display font-bold text-xs text-[#1A171A] truncate">
+                          <span className="font-display font-bold text-xs text-[#1A171A] dark:text-[#F9FAFB] truncate">
                             {row.def.sku}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-500 font-tabular truncate">
+                        <p className="text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF] font-tabular truncate">
                           {row.onFloor}c on floor · {formatINR(row.valueINR)}
                         </p>
                       </div>
 
-                      <div className="relative h-7 rounded-lg bg-[#F3F4F6]/70 overflow-hidden">
+                      <div className="relative h-7 rounded-lg bg-[#F3F4F6] dark:bg-[#1A171A] overflow-hidden">
                         {/* Vertical month grid lines */}
                         <div
                           className="absolute inset-0 grid grid-cols-12 pointer-events-none"
@@ -836,20 +857,20 @@ export function DashboardPage({
                           {MONTHS_UPPER.map((m) => (
                             <div
                               key={m}
-                              className="border-r border-slate-200/70 last:border-r-0"
+                              className="border-r border-[#E5E7EB] dark:border-[#332F33] last:border-r-0"
                             />
                           ))}
                         </div>
 
                         {/* Overlapping Gantt bar */}
                         <div
-                          className="absolute top-1.5 bottom-1.5 rounded-md flex items-center justify-between px-2 text-[10px] font-display font-bold shadow-xs transition-all"
+                          className="absolute top-1.5 bottom-1.5 rounded-md flex items-center justify-between px-2 text-xs leading-tight font-display font-bold shadow-xs transition-all"
                           style={{
                             left: `${leftPct}%`,
                             width: `${Math.min(100 - leftPct, widthPct)}%`,
                             backgroundColor: fill,
                             color: row.def.textColor,
-                            opacity: 0.9,
+                            opacity: 0.92,
                           }}
                           title={`${row.def.displayName}: ${row.onFloor} cases on floor, ${row.dispatched} dispatched`}
                         >
@@ -861,7 +882,7 @@ export function DashboardPage({
                       </div>
 
                       <div className="text-right font-tabular">
-                        <span className="inline-flex items-center rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-display font-bold text-[#1A171A]">
+                        <span className="inline-flex items-center rounded-lg bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] px-2 py-0.5 text-xs font-display font-bold text-[#1A171A] dark:text-[#F9FAFB]">
                           {row.fulfillmentPct}%
                         </span>
                       </div>
@@ -876,21 +897,21 @@ export function DashboardPage({
 
       {/* 4. 5 Warehouse Zone Overview Cards (Zones A - E) */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-display font-bold text-lg text-[#1A171A]">
+            <h2 className="font-display font-bold text-lg text-[#1A171A] dark:text-[#F9FAFB]">
               Warehouse Zone Overview
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF]">
               Thresholds: &lt;75% Healthy Emerald · 75–85% Warning Amber · &gt;85% Critical Crimson. Click any zone to open Floor Map.
             </p>
           </div>
           <button
             type="button"
             onClick={() => onOpenFloorMap('All')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1A171A] text-white px-3.5 py-2 text-xs font-display font-semibold hover:bg-slate-800 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#D9F93E] text-[#1A171A] px-3.5 py-2 text-xs font-display font-bold hover:brightness-95 transition-all cursor-pointer shadow-xs"
           >
-            <MapPin className="h-3.5 w-3.5 text-[#D9F93E]" />
+            <MapPin className="h-3.5 w-3.5" />
             Open Full Floor Map
           </button>
         </div>
@@ -907,32 +928,34 @@ export function DashboardPage({
               utilPct > 85 ? 'Critical' : utilPct >= 75 ? 'High Load' : 'Healthy';
             const badgeStyle =
               utilPct > 85
-                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30'
                 : utilPct >= 75
-                ? 'bg-amber-50 text-amber-700 border-amber-200'
-                : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30'
+                : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30';
 
             return (
               <button
                 key={zone.id}
                 type="button"
                 onClick={() => onOpenFloorMap(zone.id)}
-                className="text-left rounded-2xl bg-white border border-slate-200/80 p-4 shadow-xs hover:shadow-md hover:border-[#1A171A]/40 transition-all flex flex-col justify-between gap-3 group"
+                className="text-left rounded-2xl bg-white border border-[#E5E7EB] dark:bg-[#262326] dark:border-[#332F33] p-4 shadow-xs hover:shadow-md hover:border-[#1A171A]/40 dark:hover:border-[#D9F93E]/60 transition-all flex flex-col justify-between gap-3 group cursor-pointer"
               >
                 <div className="flex items-start justify-between gap-2 w-full">
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#1A171A] text-[#D9F93E] font-display font-bold text-xs">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#D9F93E] text-[#1A171A] font-display font-bold text-xs">
                         {zone.id}
                       </span>
-                      <span className="font-display font-bold text-sm text-[#1A171A]">
+                      <span className="font-display font-bold text-sm text-[#1A171A] dark:text-[#F9FAFB]">
                         {zone.name}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500 mt-1">{zone.subtitle}</p>
+                    <p className="text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF] mt-1">
+                      {zone.subtitle}
+                    </p>
                   </div>
                   <span
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-display font-bold ${badgeStyle}`}
+                    className={`rounded-full border px-2 py-0.5 text-xs leading-tight font-display font-bold ${badgeStyle}`}
                   >
                     {statusText}
                   </span>
@@ -940,10 +963,10 @@ export function DashboardPage({
 
                 <div className="space-y-2 w-full">
                   <div className="flex items-baseline justify-between font-tabular">
-                    <span className="font-display font-bold text-xl text-[#1A171A]">
+                    <span className="font-display font-bold text-xl text-[#1A171A] dark:text-[#F9FAFB]">
                       {utilPct.toFixed(0)}%
                     </span>
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF]">
                       {zStats.sqFt.toFixed(1)} / {zone.areaSqFt} sq ft
                     </span>
                   </div>
@@ -956,9 +979,9 @@ export function DashboardPage({
                   />
                 </div>
 
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600 font-tabular w-full">
+                <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#332F33] flex items-center justify-between text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF] font-tabular w-full">
                   <span>{zStats.stacks} stacks</span>
-                  <span className="font-semibold text-[#1A171A] group-hover:underline">
+                  <span className="font-semibold text-[#1A171A] dark:text-[#D9F93E] group-hover:underline">
                     {zStats.cases.toLocaleString('en-IN')} cases →
                   </span>
                 </div>
@@ -969,7 +992,7 @@ export function DashboardPage({
       </section>
 
       {/* Footer Note */}
-      <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+      <div className="flex items-center justify-between text-xs leading-snug text-[#4B5563] dark:text-[#9CA3AF] pt-1">
         <span className="inline-flex items-center gap-1">
           <Clock className="h-3 w-3" />
           Real-time Firestore sync active across all 5 zones

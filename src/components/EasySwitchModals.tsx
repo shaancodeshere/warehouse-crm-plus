@@ -135,14 +135,14 @@ export function EasySwitchModals({
         onClick={(e) => {
           if (e.target === step1Ref.current) onClose();
         }}
-        className="m-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl"
+        className="m-auto w-[calc(100vw-24px)] max-w-md rounded-[28px] glass-surface text-[#1A171A] dark:text-[#F9FAFB] p-0 overflow-hidden"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-white/25 dark:border-white/15 px-5 py-4">
           <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+            <Users className="h-4 w-4 text-[#1A171A] dark:text-[#D9F93E]" aria-hidden="true" />
             <h1
               id="easy-switch-step1-title"
-              className="text-sm font-bold text-slate-900"
+              className="font-display text-sm sm:text-base font-bold text-[#1A171A] dark:text-[#F9FAFB]"
             >
               Easy Account Switch
             </h1>
@@ -151,7 +151,7 @@ export function EasySwitchModals({
             type="button"
             onClick={onClose}
             aria-label="Close Easy Switch"
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl glass-pill text-[#4B5563] hover:text-[#1A171A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB] cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -312,14 +312,14 @@ export function EasySwitchModals({
         onClick={(e) => {
           if (e.target === step2Ref.current) onClose();
         }}
-        className="m-auto w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl"
+        className="m-auto w-[calc(100vw-24px)] max-w-sm rounded-[28px] glass-surface text-[#1A171A] dark:text-[#F9FAFB] p-0 overflow-hidden"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-white/25 dark:border-white/15 px-5 py-4">
           <div className="flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+            <KeyRound className="h-4 w-4 text-[#1A171A] dark:text-[#D9F93E]" aria-hidden="true" />
             <h1
               id="easy-switch-step2-title"
-              className="text-sm font-bold text-slate-900"
+              className="font-display text-sm font-bold text-[#1A171A] dark:text-[#F9FAFB]"
             >
               Access Code Verification
             </h1>
@@ -328,7 +328,7 @@ export function EasySwitchModals({
             type="button"
             onClick={onClose}
             aria-label="Close Access Code Verification"
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl glass-pill text-[#4B5563] hover:text-[#1A171A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB] cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -336,7 +336,7 @@ export function EasySwitchModals({
 
         {selectedStaff && (
           <form onSubmit={handleVerifyCode} className="p-5 space-y-4 text-xs">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-center justify-between gap-2">
+            <div className="rounded-2xl glass-pill p-3.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span
                   className={`h-2.5 w-2.5 rounded-full shrink-0 ${
@@ -344,15 +344,15 @@ export function EasySwitchModals({
                   }`}
                 />
                 <div className="min-w-0">
-                  <div className="truncate font-bold text-slate-900">
+                  <div className="truncate font-bold text-[#1A171A] dark:text-[#F9FAFB]">
                     {selectedStaff.name}
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-xs text-[#4B5563] dark:text-[#9CA3AF]">
                     {ROLE_LABELS[selectedStaff.role]}
                   </div>
                 </div>
               </div>
-              <span className="text-[10px] font-semibold text-slate-500">
+              <span className="text-xs font-semibold text-[#4B5563] dark:text-[#9CA3AF]">
                 {selectedStaff.isOnline ? 'Online' : 'Offline'}
               </span>
             </div>
@@ -360,7 +360,7 @@ export function EasySwitchModals({
             <div>
               <label
                 htmlFor="staff-access-code"
-                className="block font-bold text-slate-700 mb-1.5"
+                className="block font-bold text-[#1A171A] dark:text-[#F9FAFB] mb-1.5"
               >
                 Enter 4-Digit Access Code from {selectedStaff.name}&apos;s Dashboard
               </label>
@@ -378,28 +378,28 @@ export function EasySwitchModals({
                   setCodeError(null);
                 }}
                 placeholder="••••"
-                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-center font-mono text-2xl font-black tracking-[0.5em] text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full min-h-[48px] rounded-2xl border border-white/45 dark:border-white/20 bg-white/70 dark:bg-[#1A171A]/75 px-4 py-3 text-center font-tabular text-2xl font-black tracking-[0.5em] text-[#1A171A] dark:text-[#F9FAFB] focus:border-[#D9F93E] focus:outline-none"
               />
             </div>
 
             {codeError && (
-              <p className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] font-medium text-rose-700">
+              <p className="rounded-xl bg-rose-500/15 border border-rose-400/50 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-200">
                 {codeError}
               </p>
             )}
 
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/25 dark:border-white/15">
               <button
                 type="button"
                 onClick={() => onStepChange('select_staff')}
-                className="rounded-lg border border-slate-300 px-3 py-2 font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                className="min-h-[44px] rounded-2xl glass-pill px-4 py-2 font-semibold text-[#1A171A] dark:text-[#F9FAFB] cursor-pointer"
               >
                 Back
               </button>
               <button
                 type="submit"
                 disabled={enteredCode.length !== 4}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 font-bold text-white hover:bg-emerald-700 disabled:opacity-45 cursor-pointer"
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-2xl bg-[#D9F93E] px-4 py-2 font-bold text-[#1A171A] hover:brightness-95 disabled:opacity-45 cursor-pointer"
               >
                 <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Verify &amp; Switch Account</span>
@@ -466,14 +466,14 @@ export function RegisterStaffModal({ open, onClose }: RegisterStaffModalProps) {
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      className="m-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl"
+      className="m-auto w-[calc(100vw-24px)] max-w-md rounded-[28px] glass-surface text-[#1A171A] dark:text-[#F9FAFB] p-0 overflow-hidden"
     >
-      <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+      <div className="flex items-center justify-between border-b border-white/25 dark:border-white/15 px-5 py-4">
         <div className="flex items-center gap-2">
-          <UserPlus className="h-4 w-4 text-sky-600" aria-hidden="true" />
+          <UserPlus className="h-4 w-4 text-[#1A171A] dark:text-[#D9F93E]" aria-hidden="true" />
           <h1
             id="register-staff-title"
-            className="text-sm font-bold text-slate-900"
+            className="font-display text-sm sm:text-base font-bold text-[#1A171A] dark:text-[#F9FAFB]"
           >
             Register New Staff Account
           </h1>
@@ -482,7 +482,7 @@ export function RegisterStaffModal({ open, onClose }: RegisterStaffModalProps) {
           type="button"
           onClick={onClose}
           aria-label="Close Register Staff modal"
-          className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl glass-pill text-[#4B5563] hover:text-[#1A171A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB] cursor-pointer"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>

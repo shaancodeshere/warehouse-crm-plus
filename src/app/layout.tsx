@@ -24,9 +24,11 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
+      data-theme="light"
+      suppressHydrationWarning
       className={`${spaceGrotesk.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-dvh flex flex-col bg-[#F3F4F6] text-[#1A171A] font-sans">
+      <body className="min-h-dvh flex flex-col bg-[#F3F4F6] text-[#1A171A] dark:bg-[#1A171A] dark:text-[#F9FAFB] font-sans transition-colors">
         {children}
       </body>
     </html>

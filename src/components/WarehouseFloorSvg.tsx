@@ -274,10 +274,10 @@ export function WarehouseFloorSvg({
       {/* Interactive Ghost Placement Bar (visible during Add / Move) */}
       {ghost && ghostGrid && ghostValidation && (
         <div
-          className={`rounded-xl border px-3.5 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2.5 transition-colors ${
+          className={`rounded-[28px] glass-surface px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 transition-colors ${
             ghostValidation.valid
-              ? 'border-emerald-300 bg-emerald-50/90 text-emerald-950'
-              : 'border-rose-300 bg-rose-50/90 text-rose-950'
+              ? 'ring-1 ring-emerald-500/40 text-[#1A171A] dark:text-[#F9FAFB]'
+              : 'ring-1 ring-rose-500/45 text-[#1A171A] dark:text-[#F9FAFB]'
           }`}
         >
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -344,14 +344,14 @@ export function WarehouseFloorSvg({
       )}
 
       {/* To-Scale Reference Floor Map */}
-      <div className="relative rounded-2xl border border-stone-200 bg-[#faf8f5] px-2 pt-3 pb-2 sm:px-4 sm:pt-4 sm:pb-3 shadow-xs overflow-hidden">
-        <p className="mb-1 text-center text-xs sm:text-sm font-medium text-stone-800 tracking-tight">
+      <div className="relative rounded-2xl border border-[#E5E7EB] dark:border-[#332F33] bg-[#faf8f5] dark:bg-[#262326] px-2 pt-3 pb-2 sm:px-4 sm:pt-4 sm:pb-3 shadow-xs overflow-hidden transition-colors">
+        <p className="mb-2 text-center font-display text-xs sm:text-sm font-medium text-stone-800 dark:text-[#F9FAFB] tracking-tight">
           Warehouse floor map: top view, to scale (1 ft = 12 units), demo stock of{' '}
           {totalCases.toLocaleString()} cases in {stacks.length} piles
         </p>
 
         <div
-          className="relative w-full"
+          className="relative w-full overflow-x-auto touch-pan-x touch-pan-y rounded-2xl bg-[#faf8f5] p-1 dark:border dark:border-[#332F33]"
           onPointerLeave={() => {
             if (!isPinned) scheduleHideTooltip();
           }}
@@ -360,7 +360,7 @@ export function WarehouseFloorSvg({
             ref={svgRef}
             viewBox={SVG_VIEWBOX}
             preserveAspectRatio="xMidYMid meet"
-            className="block w-full max-h-[72dvh] h-auto"
+            className="block w-full min-w-[600px] md:min-w-0 max-h-[72dvh] h-auto"
             role="img"
             aria-label="To-scale warehouse floor map showing stockable zones A through E, non-stock blocks, and beverage pallet stacks"
           >
@@ -1039,77 +1039,81 @@ export function WarehouseFloorSvg({
                 setIsPinned(true);
               }}
               onClick={(e) => e.stopPropagation()}
-              className={`pointer-events-auto absolute z-20 hidden md:block w-64 -translate-x-1/2 rounded-xl border bg-slate-900/95 p-3 text-xs text-slate-100 shadow-xl backdrop-blur-xs select-none ${
+              className={`pointer-events-auto absolute z-20 hidden md:block w-72 -translate-x-1/2 rounded-[28px] glass-surface p-4 text-xs text-[#1A171A] dark:text-[#F9FAFB] select-none ${
                 isPinned
-                  ? 'border-sky-400 ring-2 ring-sky-400/30'
-                  : 'border-slate-700'
+                  ? 'ring-2 ring-[#D9F93E]'
+                  : ''
               } ${
                 hovered.topPct < 38
                   ? 'translate-y-4'
-                  : '-translate-y-[calc(100%+6px)]'
+                  : '-translate-y-[calc(100%+8px)]'
               }`}
             >
-              <div className="flex items-center justify-between gap-2 border-b border-slate-700 pb-1.5 mb-2">
+              <div className="flex items-center justify-between gap-2 border-b border-white/30 dark:border-white/15 pb-2 mb-2.5">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="font-mono font-bold text-white">{hovered.stack.id}</span>
-                  <span className="text-slate-400">·</span>
-                  <span className="font-semibold text-sky-300 truncate">{hovered.stack.sku}</span>
+                  <span className="font-tabular font-bold text-[#1A171A] dark:text-[#F9FAFB]">
+                    {hovered.stack.id}
+                  </span>
+                  <span className="text-[#4B5563] dark:text-[#9CA3AF]">·</span>
+                  <span className="font-display font-bold text-[#1A171A] dark:text-[#D9F93E] truncate">
+                    {hovered.stack.sku}
+                  </span>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   {isPinned && (
-                    <span className="inline-flex items-center gap-0.5 rounded bg-sky-500/20 border border-sky-400/50 px-1.5 py-0.5 text-[10px] font-bold text-sky-200">
-                      <Pin className="h-2.5 w-2.5" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-0.5 rounded-lg bg-[#1A171A] px-2 py-0.5 text-xs font-bold text-[#D9F93E]">
+                      <Pin className="h-3 w-3" aria-hidden="true" />
                       Pinned
                     </span>
                   )}
                   {hovered.stack.status === 'pending' && (
-                    <span className="rounded bg-amber-200 px-1.5 py-0.5 text-[10px] font-black text-amber-950">
+                    <span className="rounded-lg bg-amber-200 px-2 py-0.5 text-xs font-black text-amber-950">
                       PENDING
                     </span>
                   )}
                   {hovered.stack.moveFirst && (
-                    <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">
+                    <span className="rounded-lg bg-[#D9F93E] px-2 py-0.5 text-xs font-black text-[#1A171A]">
                       MOVE FIRST
                     </span>
                   )}
                 </div>
               </div>
 
-              <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px]">
-                <dt className="text-slate-400">Total Cases:</dt>
-                <dd className="font-mono font-bold text-right text-white">
+              <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs">
+                <dt className="text-[#4B5563] dark:text-[#9CA3AF]">Total Cases:</dt>
+                <dd className="font-tabular font-bold text-right text-[#1A171A] dark:text-[#F9FAFB]">
                   {hovered.stack.totalCases} cases
                 </dd>
 
-                <dt className="text-slate-400">Layers:</dt>
-                <dd className="font-mono text-right text-slate-200">
+                <dt className="text-[#4B5563] dark:text-[#9CA3AF]">Layers:</dt>
+                <dd className="font-tabular text-right text-[#1A171A] dark:text-[#F9FAFB]">
                   {hovered.stack.fullLayers} full
                   {hovered.stack.looseCases > 0 ? ` + ${hovered.stack.looseCases} loose` : ''}
                 </dd>
 
-                <dt className="text-slate-400">Received:</dt>
-                <dd className="font-mono text-right text-slate-200">
+                <dt className="text-[#4B5563] dark:text-[#9CA3AF]">Received:</dt>
+                <dd className="font-tabular text-right text-[#1A171A] dark:text-[#F9FAFB]">
                   {formatPlainDate(hovered.stack.receivedDate)}
                 </dd>
 
-                <dt className="text-slate-400">Mfg Date:</dt>
-                <dd className="font-mono text-right text-slate-200">
+                <dt className="text-[#4B5563] dark:text-[#9CA3AF]">Mfg Date:</dt>
+                <dd className="font-tabular text-right text-[#1A171A] dark:text-[#F9FAFB]">
                   {formatPlainDate(hovered.stack.mfgDate)}
                 </dd>
 
-                <dt className="text-slate-400">Expiry Date:</dt>
-                <dd className="font-mono text-right font-semibold text-amber-300">
+                <dt className="text-[#4B5563] dark:text-[#9CA3AF]">Expiry Date:</dt>
+                <dd className="font-tabular text-right font-semibold text-amber-700 dark:text-amber-300">
                   {formatPlainDate(hovered.stack.expiryDate)}
                 </dd>
               </dl>
 
-              <div className="mt-2 border-t border-slate-800 pt-1 text-[10px] text-slate-400 flex items-center justify-between">
+              <div className="mt-2.5 border-t border-white/30 dark:border-white/15 pt-1.5 text-xs text-[#4B5563] dark:text-[#9CA3AF] flex items-center justify-between gap-2">
                 <span>
                   Zone {hovered.stack.zoneId ?? '?'} · ({hovered.stack.xIn}&quot;, {hovered.stack.yIn}&quot;)
                 </span>
-                <span className="inline-flex items-center gap-0.5 text-sky-400">
+                <span className="inline-flex items-center gap-0.5 font-semibold text-[#1A171A] dark:text-[#D9F93E]">
                   <LocateFixed className="h-3 w-3" aria-hidden="true" />
-                  {isPinned ? 'Click outside to unpin' : 'Dbl-click card to pin'}
+                  {isPinned ? 'Click out to unpin' : 'Dbl-click to pin'}
                 </span>
               </div>
             </div>

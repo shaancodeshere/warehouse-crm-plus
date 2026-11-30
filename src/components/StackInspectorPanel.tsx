@@ -114,13 +114,13 @@ export function StackInspectorPanel({
   return (
     <aside
       aria-label={`Stack Inspector for ${stack.id}`}
-      className="fixed inset-x-0 bottom-0 z-40 max-h-[82dvh] rounded-t-2xl border-t border-slate-300 bg-white shadow-2xl lg:sticky lg:top-[152px] lg:inset-auto lg:z-auto lg:max-h-[calc(100dvh-170px)] lg:rounded-2xl lg:border lg:border-slate-200 lg:shadow-xs flex flex-col"
+      className="w-full rounded-[28px] glass-surface text-[#1A171A] dark:text-[#F9FAFB] xl:sticky xl:top-[152px] xl:max-h-[calc(100dvh-170px)] flex flex-col overflow-hidden"
     >
       {/* Header */}
-      <div className="flex items-start justify-between gap-2 border-b border-slate-200 px-4 py-3">
+      <div className="flex items-start justify-between gap-2 border-b border-white/25 dark:border-white/15 px-5 py-3.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <span
-            className="h-9 w-9 shrink-0 rounded-lg border flex items-center justify-center font-mono text-xs font-extrabold"
+            className="h-9 w-9 shrink-0 rounded-lg border flex items-center justify-center font-tabular text-xs font-extrabold"
             style={{
               backgroundColor: skuDef ? getSkuFillHsl(skuDef) : '#64748b',
               color: skuDef?.textColor ?? '#ffffff',
@@ -131,27 +131,29 @@ export function StackInspectorPanel({
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <h2 className="text-sm font-bold text-slate-900">{stack.sku}</h2>
+              <h2 className="font-display text-sm font-bold text-[#1A171A] dark:text-[#F9FAFB]">
+                {stack.sku}
+              </h2>
               {stack.moveFirst ? (
-                <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">
+                <span className="rounded bg-[#D9F93E] px-1.5 py-0.5 text-xs leading-tight font-display font-black text-[#1A171A]">
                   MOVE FIRST
                 </span>
               ) : (
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 border border-slate-200">
+                <span className="rounded bg-[#F3F4F6] dark:bg-[#1A171A] px-1.5 py-0.5 text-xs leading-tight font-semibold text-[#4B5563] dark:text-[#9CA3AF] border border-[#E5E7EB] dark:border-[#332F33]">
                   FIFO #{stack.fifoRank}
                 </span>
               )}
               {stack.status === 'pending' ? (
-                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 border border-amber-300">
+                <span className="rounded bg-amber-100 dark:bg-amber-500/20 px-1.5 py-0.5 text-xs leading-tight font-bold text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-500/35">
                   PENDING
                 </span>
               ) : (
-                <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
+                <span className="rounded bg-emerald-50 dark:bg-emerald-500/15 px-1.5 py-0.5 text-xs leading-tight font-bold text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
                   APPROVED
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-500 truncate">
+            <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] truncate">
               {skuDef?.brand} · {skuDef?.sizeCategory} ({skuDef?.bottleGrid} @{' '}
               {skuDef?.bottleDiaIn}&quot;)
             </p>
@@ -161,7 +163,7 @@ export function StackInspectorPanel({
           type="button"
           onClick={onClose}
           aria-label="Close stack panel"
-          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+          className="rounded-lg p-1.5 text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#1A171A] dark:text-[#9CA3AF] dark:hover:bg-white/10 dark:hover:text-[#F9FAFB] cursor-pointer"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -170,75 +172,75 @@ export function StackInspectorPanel({
       {/* Scrollable Body */}
       <div className="panel-scroll p-4 space-y-3.5 text-xs">
         <dl className="grid grid-cols-2 gap-2">
-          <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
-            <dt className="text-[10px] font-semibold uppercase text-slate-500">
+          <div className="rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] p-2.5">
+            <dt className="text-xs leading-tight font-semibold uppercase text-[#4B5563] dark:text-[#9CA3AF]">
               Total Cases
             </dt>
-            <dd className="mt-0.5 font-mono text-base font-bold text-slate-900">
+            <dd className="mt-0.5 font-tabular text-base font-bold text-[#1A171A] dark:text-[#F9FAFB]">
               {stack.totalCases}
             </dd>
-            <dd className="text-[11px] text-slate-600">
+            <dd className="text-xs text-[#4B5563] dark:text-[#9CA3AF]">
               {stack.fullLayers} full ({stack.casesPerLayer}/L)
               {stack.looseCases > 0 ? ` + ${stack.looseCases} loose` : ''}
             </dd>
           </div>
 
-          <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
-            <dt className="text-[10px] font-semibold uppercase text-slate-500">
+          <div className="rounded-xl bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] p-2.5">
+            <dt className="text-xs leading-tight font-semibold uppercase text-[#4B5563] dark:text-[#9CA3AF]">
               Floor Position
             </dt>
-            <dd className="mt-0.5 font-mono text-sm font-bold text-slate-900">
+            <dd className="mt-0.5 font-tabular text-sm font-bold text-[#1A171A] dark:text-[#F9FAFB]">
               Zone {stack.zoneId ?? '?'}
             </dd>
-            <dd className="font-mono text-[11px] text-slate-600">
+            <dd className="font-tabular text-xs text-[#4B5563] dark:text-[#9CA3AF]">
               ({stack.xIn}&quot;, {stack.yIn}&quot;) ·{' '}
               {formatInchesAsFeetInches(stack.xIn)}
             </dd>
           </div>
         </dl>
 
-        <div className="rounded-xl border border-slate-200 p-3 space-y-1.5">
+        <div className="rounded-xl border border-[#E5E7EB] dark:border-[#332F33] p-3 space-y-1.5">
           <div className="flex justify-between">
-            <span className="text-slate-500">Warehouse Received:</span>
-            <span className="font-mono font-semibold text-slate-900">
+            <span className="text-[#4B5563] dark:text-[#9CA3AF]">Warehouse Received:</span>
+            <span className="font-tabular font-semibold text-[#1A171A] dark:text-[#F9FAFB]">
               {formatPlainDate(stack.receivedDate)}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-500">Manufacturing Date:</span>
-            <span className="font-mono font-semibold text-slate-900">
+            <span className="text-[#4B5563] dark:text-[#9CA3AF]">Manufacturing Date:</span>
+            <span className="font-tabular font-semibold text-[#1A171A] dark:text-[#F9FAFB]">
               {formatPlainDate(stack.mfgDate)}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-500">Expiry Date:</span>
-            <span className="font-mono font-bold text-amber-700">
+            <span className="text-[#4B5563] dark:text-[#9CA3AF]">Expiry Date:</span>
+            <span className="font-tabular font-bold text-amber-700 dark:text-amber-400">
               {formatPlainDate(stack.expiryDate)}
             </span>
           </div>
-          <div className="flex justify-between border-t border-slate-100 pt-1.5 mt-1.5">
-            <span className="text-slate-500">Footprint / Layout:</span>
-            <span className="font-mono text-slate-700">
+          <div className="flex justify-between border-t border-[#E5E7EB] dark:border-[#332F33] pt-1.5 mt-1.5">
+            <span className="text-[#4B5563] dark:text-[#9CA3AF]">Footprint / Layout:</span>
+            <span className="font-tabular text-[#1A171A] dark:text-[#F9FAFB]">
               {stack.widthIn}&quot;×{stack.depthIn}&quot; ({stack.casesAcross}×
               {stack.casesDeep}
               {stack.rotated ? ' · Rot 90°' : ''})
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-500">Total Bottles:</span>
-            <span className="font-display font-bold font-tabular text-slate-900">
+            <span className="text-[#4B5563] dark:text-[#9CA3AF]">Total Bottles:</span>
+            <span className="font-display font-bold font-tabular text-[#1A171A] dark:text-[#D9F93E]">
               {(stack.totalCases * (skuDef?.bottlesPerCase ?? 24)).toLocaleString('en-IN')} pcs
             </span>
           </div>
         </div>
 
         {/* Layer-by-Layer Tier Breakdown */}
-        <div className="rounded-xl border border-slate-200 bg-[#F3F4F6]/60 p-3 space-y-2">
+        <div className="rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] dark:border-[#332F33] dark:bg-[#1A171A] p-3 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="font-display font-bold text-[11px] uppercase tracking-wider text-slate-600">
+            <span className="font-display font-bold text-xs uppercase tracking-wider text-[#4B5563] dark:text-[#9CA3AF]">
               Layer-by-Layer Stack ({stack.layers} tiers)
             </span>
-            <span className="font-display font-bold text-[11px] font-tabular text-slate-800">
+            <span className="font-display font-bold text-xs font-tabular text-[#1A171A] dark:text-[#F9FAFB]">
               {Math.min(
                 100,
                 Math.round(
@@ -272,12 +274,12 @@ export function StackInspectorPanel({
                   key={tier}
                   className={`rounded-lg border px-2 py-1 text-center font-tabular ${
                     count > 0
-                      ? 'bg-white border-slate-200 text-slate-900'
-                      : 'bg-slate-100/60 border-dashed border-slate-300 text-slate-400'
+                      ? 'bg-white border-[#E5E7EB] text-[#1A171A] dark:bg-[#262326] dark:border-[#332F33] dark:text-[#F9FAFB]'
+                      : 'bg-slate-100/60 border-dashed border-slate-300 text-slate-400 dark:bg-black/20 dark:border-[#332F33] dark:text-slate-500'
                   }`}
                 >
                   <div className="text-[9px] font-display font-bold uppercase">L{tier}</div>
-                  <div className="text-[11px] font-display font-bold">{count}c</div>
+                  <div className="text-xs font-display font-bold">{count}c</div>
                 </div>
               );
             })}
@@ -291,7 +293,7 @@ export function StackInspectorPanel({
                 className="h-4 w-4 shrink-0 text-amber-600 mt-0.5"
                 aria-hidden="true"
               />
-              <div className="text-[11px] leading-snug">
+              <div className="text-xs leading-snug">
                 <strong>FIFO Priority Notice:</strong> Pile{' '}
                 <span className="font-mono font-bold">{moveFirstForSku.id}</span>{' '}
                 has an earlier expiry ({formatPlainDate(moveFirstForSku.expiryDate)})
@@ -301,7 +303,7 @@ export function StackInspectorPanel({
             <button
               type="button"
               onClick={() => onJumpToStack(moveFirstForSku.id)}
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-900 underline hover:text-amber-700 cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-bold text-amber-900 underline hover:text-amber-700 cursor-pointer"
             >
               <span>Inspect {moveFirstForSku.id} (MOVE FIRST)</span>
               <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -321,7 +323,7 @@ export function StackInspectorPanel({
                   <Ruler className="h-4 w-4 text-indigo-600" aria-hidden="true" />
                   Adjust Stack Dimensions
                 </span>
-                <span className="font-mono text-[10px] font-semibold text-slate-500">
+                <span className="font-mono text-xs leading-tight font-semibold text-slate-500">
                   {stack.rotated ? '90° Rotated' : '0° Standard'}
                 </span>
               </div>
@@ -407,28 +409,28 @@ export function StackInspectorPanel({
                 </div>
               </div>
 
-              <div className="rounded-lg bg-white border border-slate-200 px-2.5 py-2 flex items-center justify-between text-[11px]">
+              <div className="rounded-lg bg-white border border-slate-200 px-2.5 py-2 flex items-center justify-between text-xs">
                 <div>
-                  <div className="text-[10px] uppercase font-semibold text-slate-400">
+                  <div className="text-xs leading-tight uppercase font-semibold text-slate-400">
                     New Footprint
                   </div>
                   <div className="font-mono font-bold text-slate-900">
                     {previewWidthIn}&quot; × {previewDepthIn}&quot;
                   </div>
-                  <div className="font-mono text-[10px] text-slate-500">
+                  <div className="font-mono text-xs leading-tight text-slate-500">
                     ({formatInchesAsFeetInches(previewWidthIn)} ×{' '}
                     {formatInchesAsFeetInches(previewDepthIn)})
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-[10px] uppercase font-semibold text-slate-400">
+                  <div className="text-xs leading-tight uppercase font-semibold text-slate-400">
                     Max Capacity
                   </div>
                   <div className="font-mono font-bold text-indigo-700">
                     {maxCapacity} cases
                   </div>
                   {dimsChanged && (
-                    <div className="font-mono text-[10px] text-slate-500">
+                    <div className="font-mono text-xs leading-tight text-slate-500">
                       Cases: {stack.totalCases} → {nextCurrentCases}
                     </div>
                   )}
@@ -436,13 +438,13 @@ export function StackInspectorPanel({
               </div>
 
               {resizePreview && !resizePreview.valid ? (
-                <div className="rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700">
+                <div className="rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700">
                   {resizePreview.reason}
                 </div>
               ) : (
                 dimsChanged &&
                 resizePreview && (
-                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800">
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800">
                     Valid inside Zone {resizePreview.zoneId} (0.05&quot; inset check passed)
                   </div>
                 )
@@ -482,7 +484,7 @@ export function StackInspectorPanel({
                   />
                   Dispatch / Reduce Cases
                 </span>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-xs text-slate-500">
                   Removes stack at 0
                 </span>
               </div>
@@ -491,7 +493,7 @@ export function StackInspectorPanel({
                 <button
                   type="button"
                   onClick={() => onDispatchCases(stack.id, 1)}
-                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
                 >
                   -1 Case
                 </button>
@@ -503,7 +505,7 @@ export function StackInspectorPanel({
                       Math.min(stack.casesPerLayer, stack.totalCases)
                     )
                   }
-                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
                 >
                   -1 Layer ({Math.min(stack.casesPerLayer, stack.totalCases)})
                 </button>
@@ -511,7 +513,7 @@ export function StackInspectorPanel({
                   <button
                     type="button"
                     onClick={() => onDispatchCases(stack.id, stack.looseCases)}
-                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                    className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
                   >
                     Clear Loose ({stack.looseCases})
                   </button>
@@ -560,7 +562,7 @@ export function StackInspectorPanel({
 
               <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-2.5 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-rose-900">
+                  <span className="text-xs font-medium text-rose-900">
                     {confirmingDelete
                       ? `Confirm permanent deletion of ${stack.id}?`
                       : 'Remove entire pile from floor'}
@@ -569,7 +571,7 @@ export function StackInspectorPanel({
                     <button
                       type="button"
                       onClick={() => setConfirmingDelete(true)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-50 cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-white px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-50 cursor-pointer shrink-0"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Delete</span>
@@ -579,14 +581,14 @@ export function StackInspectorPanel({
                       <button
                         type="button"
                         onClick={() => onDeleteStack(stack.id)}
-                        className="rounded-lg bg-rose-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-rose-700 cursor-pointer"
+                        className="rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-rose-700 cursor-pointer"
                       >
                         Confirm Delete
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmingDelete(false)}
-                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
                       >
                         Keep
                       </button>

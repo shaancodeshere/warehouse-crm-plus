@@ -41,33 +41,33 @@ export function RoleInsightsBar({
 
   if (role === 'floor_manager') {
     return (
-      <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="rounded-2xl border border-[#E5E7EB] bg-white dark:border-[#332F33] dark:bg-[#262326] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-lg bg-[#1A171A] px-2.5 py-0.5 font-display font-bold text-[#D9F93E]">
+          <span className="rounded-lg bg-[#D9F93E] px-2.5 py-0.5 font-display font-bold text-[#1A171A]">
             Floor Manager Workspace
           </span>
-          <span className="text-slate-600 font-tabular">
-            <strong className="text-slate-900">{moveFirstStacks.length}</strong> active{' '}
-            <span className="font-semibold text-amber-700">MOVE FIRST</span> piles ·{' '}
-            <strong className="text-amber-700">{pendingStacksCount}</strong> pending Senior Manager approval
+          <span className="text-[#4B5563] dark:text-[#9CA3AF] font-tabular">
+            <strong className="text-[#1A171A] dark:text-[#F9FAFB]">{moveFirstStacks.length}</strong> active{' '}
+            <span className="font-semibold text-amber-700 dark:text-amber-400">MOVE FIRST</span> piles ·{' '}
+            <strong className="text-amber-700 dark:text-amber-400">{pendingStacksCount}</strong> pending Senior Manager approval
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={onOpenInboundOutbound}
-            className="inline-flex items-center gap-1 rounded-xl bg-[#1A171A] px-3 py-1 font-display font-semibold text-white hover:bg-slate-800 cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-xl bg-[#D9F93E] px-3 py-1 font-display font-bold text-[#1A171A] hover:brightness-95 cursor-pointer"
           >
-            <Truck className="h-3.5 w-3.5 text-[#E879F9]" aria-hidden="true" />
+            <Truck className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Inbound &amp; Outbound</span>
           </button>
           {urgentExpiries[0] && (
             <button
               type="button"
               onClick={() => onSelectStack(urgentExpiries[0].id)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 px-2.5 py-1 font-display font-semibold text-amber-900 border border-amber-200 hover:bg-amber-100 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 dark:bg-amber-500/15 px-2.5 py-1 font-display font-semibold text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-500/30 hover:bg-amber-100 transition-colors cursor-pointer"
             >
-              <AlertTriangle className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+              <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
               <span>
                 Earliest Expiry: {urgentExpiries[0].id} ({urgentExpiries[0].sku})
               </span>
@@ -80,12 +80,12 @@ export function RoleInsightsBar({
 
   if (role === 'senior_manager') {
     return (
-      <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="rounded-2xl border border-[#E5E7EB] bg-white dark:border-[#332F33] dark:bg-[#262326] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-lg bg-[#1A171A] px-2.5 py-0.5 font-display font-bold text-[#D9F93E]">
+          <span className="rounded-lg bg-[#1A171A] dark:bg-[#1A171A] px-2.5 py-0.5 font-display font-bold text-[#D9F93E]">
             Senior Manager Authority
           </span>
-          <span className="text-slate-700 font-medium font-tabular">
+          <span className="text-[#1A171A] dark:text-[#F9FAFB] font-medium font-tabular">
             {pendingCount > 0
               ? `${pendingCount} pending change${pendingCount === 1 ? '' : 's'} require approval`
               : 'All floor changes authorised'}
@@ -113,15 +113,15 @@ export function RoleInsightsBar({
       E: 32,
     };
     return (
-      <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="rounded-2xl border border-[#E5E7EB] bg-white dark:border-[#332F33] dark:bg-[#262326] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2">
-          <span className="rounded-md bg-sky-100 px-2 py-0.5 font-bold text-sky-900 border border-sky-200 inline-flex items-center gap-1">
+          <span className="rounded-lg bg-sky-100 dark:bg-sky-500/20 px-2.5 py-0.5 font-display font-bold text-sky-900 dark:text-sky-200 border border-sky-200 dark:border-sky-500/30 inline-flex items-center gap-1">
             <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
             Operations Overview
           </span>
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#4B5563] dark:text-[#9CA3AF]">
             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-            Read-only across all 3 pages
+            Read-only across all views
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -131,7 +131,7 @@ export function RoleInsightsBar({
             return (
               <span
                 key={z}
-                className="rounded-md bg-slate-50 border border-slate-200 px-2 py-0.5 font-mono text-[11px] text-slate-700"
+                className="rounded-lg bg-[#F3F4F6] border border-[#E5E7EB] dark:bg-[#1A171A] dark:border-[#332F33] px-2 py-0.5 font-tabular text-[11px] text-[#1A171A] dark:text-[#F9FAFB]"
               >
                 <strong>Z-{z}:</strong> {pct.toFixed(0)}% ({zInfo.stacks}p / {zInfo.cases}c)
               </span>
@@ -145,19 +145,19 @@ export function RoleInsightsBar({
   // Billing Manager Isolation Banner
   const estimatedCaseRevenue = summary.totalCases * 12.5;
   return (
-    <div className="rounded-xl border border-emerald-300 bg-emerald-50/70 px-3.5 py-2.5 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div className="rounded-2xl border border-emerald-300 bg-emerald-50/70 dark:border-emerald-500/30 dark:bg-emerald-500/15 px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-md bg-emerald-700 px-2 py-0.5 font-bold text-white inline-flex items-center gap-1">
+        <span className="rounded-lg bg-emerald-700 px-2.5 py-0.5 font-display font-bold text-white inline-flex items-center gap-1">
           <Lock className="h-3 w-3" aria-hidden="true" />
           Billing Isolation Active
         </span>
-        <span className="text-emerald-950 font-medium">
+        <span className="text-emerald-950 dark:text-emerald-100 font-medium">
           Unapproved additions &amp; pending edits hidden — totals computed strictly from last{' '}
           <strong>Senior Manager-approved</strong> snapshots.
         </span>
       </div>
-      <div className="font-mono text-emerald-950 inline-flex items-center gap-2">
-        <ReceiptText className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+      <div className="font-tabular text-emerald-950 dark:text-emerald-200 inline-flex items-center gap-2">
+        <ReceiptText className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
         <span>
           Approved Space: <strong>{summary.occupiedSqFt.toFixed(1)} sq ft</strong> · Invoice Basis:{' '}
           <strong>
