@@ -418,7 +418,6 @@ interface RegisterStaffModalProps {
 }
 
 export function RegisterStaffModal({ open, onClose }: RegisterStaffModalProps) {
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -428,14 +427,17 @@ export function RegisterStaffModal({ open, onClose }: RegisterStaffModalProps) {
   const [createdProfile, setCreatedProfile] = useState<UserProfile | null>(null);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -459,137 +461,163 @@ export function RegisterStaffModal({ open, onClose }: RegisterStaffModalProps) {
   };
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="register-staff-title"
-      onClose={onClose}
+    <div
       onClick={(e) => {
-        if (e.target === dialogRef.current) onClose();
+        if (e.target === e.currentTarget) onClose();
       }}
-      className="m-auto w-[calc(100vw-24px)] max-w-md rounded-[28px] glass-surface text-[#1A171A] dark:text-[#F9FAFB] p-0 overflow-hidden"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-5 bg-transparent"
     >
-      <div className="flex items-center justify-between border-b border-white/25 dark:border-white/15 px-5 py-4">
-        <div className="flex items-center gap-2">
-          <UserPlus className="h-4 w-4 text-[#1A171A] dark:text-[#D9F93E]" aria-hidden="true" />
-          <h1
-            id="register-staff-title"
-            className="font-display text-sm sm:text-base font-bold text-[#1A171A] dark:text-[#F9FAFB]"
-          >
-            Register New Staff Account
-          </h1>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close Register Staff modal"
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl glass-pill text-[#4B5563] hover:text-[#1A171A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB] cursor-pointer"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
-
-      <form onSubmit={handleSubmit} className="p-5 space-y-3.5 text-xs">
-        <div>
-          <label htmlFor="reg-name" className="block font-semibold text-slate-700 mb-1">
-            Staff Name
-          </label>
-          <input
-            id="reg-name"
-            type="text"
-            required
-            autoFocus
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Rohan Verma"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="reg-role" className="block font-semibold text-slate-700 mb-1">
-            Role
-          </label>
-          <select
-            id="reg-role"
-            value={role}
-            onChange={(e) => setRole(e.target.value as UserRole)}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold text-slate-900"
-          >
-            {(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABELS[r]}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="reg-email" className="block font-semibold text-slate-700 mb-1">
-            Email Address
-          </label>
-          <input
-            id="reg-email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="staff@warehouse.com"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="reg-password" className="block font-semibold text-slate-700 mb-1">
-            Initial Password (min 6 chars)
-          </label>
-          <input
-            id="reg-password"
-            type="password"
-            required
-            minLength={6}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900"
-          />
-        </div>
-
-        {error && (
-          <p className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] font-medium text-rose-700">
-            {error}
-          </p>
-        )}
-
-        {createdProfile && (
-          <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-emerald-950 flex items-start gap-2">
-            <ShieldCheck
-              className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5"
-              aria-hidden="true"
-            />
-            <div>
-              <strong>{createdProfile.name}</strong> ({ROLE_LABELS[createdProfile.role]})
-              created! Initial Access Code:{' '}
-              <span className="font-mono font-black">{createdProfile.accessCode}</span>
-            </div>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="register-staff-title"
+        className="w-full max-w-md rounded-[28px] overflow-hidden p-0 backdrop-blur-xl backdrop-saturate-150 bg-slate-900/12 border border-slate-900/15 shadow-[0_24px_60px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.75)] text-[#1A171A] dark:bg-white/[0.11] dark:border-white/25 dark:shadow-[0_24px_60px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.32)] dark:text-[#F9FAFB]"
+      >
+        <div className="flex items-center justify-between border-b border-black/10 dark:border-white/15 px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#D9F93E] text-[#1A171A] shadow-xs">
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <h1
+              id="register-staff-title"
+              className="font-display text-sm sm:text-base font-bold text-[#1A171A] dark:text-[#F9FAFB] dark:drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]"
+            >
+              Register New Staff Account
+            </h1>
           </div>
-        )}
-
-        <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-300 px-3.5 py-2 font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            aria-label="Close Register Staff modal"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl glass-pill bg-white/45 dark:bg-white/[0.06] border border-white/60 dark:border-white/15 text-[#1A171A] dark:text-[#F9FAFB] hover:bg-white/75 dark:hover:bg-white/15 transition-colors cursor-pointer"
           >
-            Done
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-lg bg-sky-600 px-4 py-2 font-bold text-white hover:bg-sky-700 disabled:opacity-50 cursor-pointer"
-          >
-            {saving ? 'Creating...' : 'Create Staff Account'}
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-      </form>
-    </dialog>
+
+        <form
+          onSubmit={handleSubmit}
+          className="p-5 space-y-3.5 text-xs dark:drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]"
+        >
+          <div>
+            <label
+              htmlFor="reg-name"
+              className="block font-display font-semibold text-[#1A171A] dark:text-[#F9FAFB] mb-1.5"
+            >
+              Staff Name
+            </label>
+            <input
+              id="reg-name"
+              type="text"
+              required
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Rohan Verma"
+              className="w-full min-h-[44px] rounded-2xl px-3.5 py-2.5 text-xs bg-white/55 border border-white/70 text-[#1A171A] placeholder:text-[#4B5563] dark:bg-white/[0.07] dark:border-white/15 dark:text-[#F9FAFB] dark:placeholder:text-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#D9F93E] focus:border-[#D9F93E] transition-colors"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="reg-role"
+              className="block font-display font-semibold text-[#1A171A] dark:text-[#F9FAFB] mb-1.5"
+            >
+              Role
+            </label>
+            <select
+              id="reg-role"
+              value={role}
+              onChange={(e) => setRole(e.target.value as UserRole)}
+              className="w-full min-h-[44px] rounded-2xl px-3.5 py-2.5 text-xs font-semibold bg-white/55 border border-white/70 text-[#1A171A] dark:bg-white/[0.07] dark:border-white/15 dark:text-[#F9FAFB] focus:outline-none focus:ring-2 focus:ring-[#D9F93E] focus:border-[#D9F93E] transition-colors cursor-pointer"
+            >
+              {(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => (
+                <option
+                  key={r}
+                  value={r}
+                  className="bg-white text-[#1A171A] dark:bg-[#1E1B1E] dark:text-[#F9FAFB]"
+                >
+                  {ROLE_LABELS[r]}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="reg-email"
+              className="block font-display font-semibold text-[#1A171A] dark:text-[#F9FAFB] mb-1.5"
+            >
+              Email Address
+            </label>
+            <input
+              id="reg-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="staff@warehouse.com"
+              className="w-full min-h-[44px] rounded-2xl px-3.5 py-2.5 text-xs bg-white/55 border border-white/70 text-[#1A171A] placeholder:text-[#4B5563] dark:bg-white/[0.07] dark:border-white/15 dark:text-[#F9FAFB] dark:placeholder:text-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#D9F93E] focus:border-[#D9F93E] transition-colors"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="reg-password"
+              className="block font-display font-semibold text-[#1A171A] dark:text-[#F9FAFB] mb-1.5"
+            >
+              Initial Password (min 6 chars)
+            </label>
+            <input
+              id="reg-password"
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full min-h-[44px] rounded-2xl px-3.5 py-2.5 text-xs bg-white/55 border border-white/70 text-[#1A171A] placeholder:text-[#4B5563] dark:bg-white/[0.07] dark:border-white/15 dark:text-[#F9FAFB] dark:placeholder:text-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#D9F93E] focus:border-[#D9F93E] transition-colors"
+            />
+          </div>
+
+          {error && (
+            <p className="rounded-2xl bg-rose-500/15 border border-rose-400/50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-200">
+              {error}
+            </p>
+          )}
+
+          {createdProfile && (
+            <div className="rounded-2xl bg-emerald-500/15 border border-emerald-400/50 p-3.5 text-xs text-emerald-900 dark:text-emerald-100 flex items-start gap-2">
+              <ShieldCheck
+                className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <div>
+                <strong>{createdProfile.name}</strong> ({ROLE_LABELS[createdProfile.role]})
+                created! Initial Access Code:{' '}
+                <span className="font-mono font-black">{createdProfile.accessCode}</span>
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-black/10 dark:border-white/15">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[44px] rounded-2xl glass-pill bg-white/45 dark:bg-white/[0.06] border border-white/60 dark:border-white/15 px-4 py-2 font-semibold text-[#1A171A] dark:text-[#F9FAFB] hover:bg-white/75 dark:hover:bg-white/15 transition-colors cursor-pointer"
+            >
+              Done
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="min-h-[44px] rounded-2xl bg-[#D9F93E] px-5 py-2 font-display font-bold text-[#1A171A] shadow-xs hover:brightness-95 disabled:opacity-50 transition cursor-pointer"
+            >
+              {saving ? 'Creating...' : 'Create Staff Account'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }

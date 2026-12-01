@@ -384,43 +384,44 @@ export function Sidebar({
           </div>
         </div>
 
-        {/* Footer: User Card + Register Staff + Light/Dark Switch + Sign Out */}
+        {/* Footer: Compact Role Pill + Register Staff Icon Button + Light/Dark Switch + Sign Out */}
         <div
           className={`border-t border-black/10 dark:border-white/15 pt-3 mt-2 space-y-2 ${
             isDark ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]' : ''
           }`}
         >
-          <div className="rounded-2xl glass-pill bg-white/45 dark:bg-white/[0.06] border border-white/60 dark:border-white/15 px-3.5 py-2.5 text-xs">
-            <div className="flex items-center justify-between gap-1.5">
+          <div className="flex items-center gap-2 w-full">
+            <div
+              title={`${displayedUser.name} · ${displayedUser.email}`}
+              className="w-[70%] flex-1 min-w-0 min-h-[44px] flex items-center justify-between gap-2 rounded-2xl glass-pill bg-white/45 dark:bg-white/[0.06] border border-white/60 dark:border-white/15 px-3.5 py-2 text-xs"
+            >
               <span className="truncate font-display font-bold text-[#1A171A] dark:text-[#F9FAFB]">
-                {displayedUser.name}
+                {ROLE_LABELS[effectiveRole]}
               </span>
               <span
-                className="h-2 w-2 rounded-full bg-emerald-500 shrink-0"
+                className="h-2.5 w-2.5 rounded-full bg-emerald-500 shrink-0"
                 title="Online"
               />
             </div>
-            <div className="mt-0.5 inline-flex rounded-lg bg-[#1A171A] px-2 py-0.5 text-xs leading-tight font-semibold text-[#D9F93E]">
-              {ROLE_LABELS[effectiveRole]}
-            </div>
-            <div className="mt-1 truncate text-xs leading-tight text-[#4B5563] dark:text-[#9CA3AF]">
-              {displayedUser.email}
-            </div>
-          </div>
 
-          {canRegisterStaff && (
-            <button
-              type="button"
-              onClick={() => {
-                onOpenRegisterStaff();
-                onClose();
-              }}
-              className="w-full min-h-[44px] flex items-center gap-2 rounded-2xl glass-pill px-3.5 py-2 text-xs font-semibold text-[#1A171A] dark:text-[#F9FAFB] hover:bg-white/70 dark:hover:bg-white/15 cursor-pointer"
-            >
-              <UserPlus className="h-4 w-4 shrink-0 text-[#1A171A] dark:text-[#D9F93E]" aria-hidden="true" />
-              <span>Register New Staff</span>
-            </button>
-          )}
+            {canRegisterStaff && (
+              <button
+                type="button"
+                title="Register New Staff"
+                aria-label="Register New Staff"
+                onClick={() => {
+                  onOpenRegisterStaff();
+                  onClose();
+                }}
+                className="w-[30%] shrink-0 min-h-[44px] inline-flex items-center justify-center rounded-2xl glass-pill bg-white/45 dark:bg-white/[0.06] border border-white/60 dark:border-white/15 text-[#1A171A] dark:text-[#F9FAFB] hover:bg-white/70 dark:hover:bg-white/15 transition-colors cursor-pointer"
+              >
+                <UserPlus
+                  className="h-4 w-4 text-[#1A171A] dark:text-[#D9F93E]"
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+          </div>
 
           {/* Physical Accessible Light / Dark Mode Switch */}
           <button
