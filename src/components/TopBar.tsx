@@ -180,10 +180,10 @@ export function TopBar({
               title="Active role and your 4-digit Access Code for Easy Account Switch"
             >
               <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-              <span className="hidden md:inline font-medium truncate max-w-[150px]">
+              <span className="font-medium truncate max-w-[110px] sm:max-w-[150px]">
                 {ROLE_LABELS[effectiveRole]}
               </span>
-              <span className="text-[#4B5563] dark:text-[#9CA3AF] hidden md:inline">·</span>
+              <span className="text-[#4B5563] dark:text-[#9CA3AF]">·</span>
               <KeyRound className="h-3.5 w-3.5 text-[#4B5563] dark:text-[#9CA3AF] shrink-0" aria-hidden="true" />
               <span className="font-tabular font-bold tracking-wider">
                 {displayedAccessCode}
