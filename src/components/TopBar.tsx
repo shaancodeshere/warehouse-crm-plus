@@ -174,14 +174,14 @@ export function TopBar({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* User Presence + 4-digit Access Code Pill */}
+            {/* Active Role Presence + 4-digit Access Code Pill */}
             <div
               className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#E5E7EB] bg-[#F3F4F6] text-[#1A171A] dark:border-[#332F33] dark:bg-[#262326] dark:text-[#F9FAFB] px-3 py-1.5 text-xs"
-              title="Your live presence and 4-digit Access Code for Easy Account Switch"
+              title="Active role and your 4-digit Access Code for Easy Account Switch"
             >
               <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-              <span className="hidden md:inline font-medium truncate max-w-[120px]">
-                {actualUser.name}
+              <span className="hidden md:inline font-medium truncate max-w-[150px]">
+                {ROLE_LABELS[effectiveRole]}
               </span>
               <span className="text-[#4B5563] dark:text-[#9CA3AF] hidden md:inline">·</span>
               <KeyRound className="h-3.5 w-3.5 text-[#4B5563] dark:text-[#9CA3AF] shrink-0" aria-hidden="true" />
