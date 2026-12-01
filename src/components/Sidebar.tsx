@@ -463,7 +463,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={onSignOut}
-            className="w-full min-h-[44px] flex items-center gap-2 rounded-2xl glass-pill bg-rose-500/15 border border-rose-500/30 text-rose-700 dark:border-rose-400/25 dark:text-rose-200 hover:bg-rose-500/25 hover:border-rose-500/50 hover:text-rose-800 dark:hover:bg-rose-500/30 dark:hover:border-rose-400/45 dark:hover:text-rose-100 px-3.5 py-2 text-xs font-semibold transition-colors duration-200 cursor-pointer"
+            className="w-full min-h-[44px] flex items-center gap-2 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-600 dark:bg-red-500/20 dark:border-red-500/35 dark:text-red-300 hover:bg-red-500/25 hover:border-red-500/45 hover:text-red-700 dark:hover:bg-red-500/35 dark:hover:border-red-400/50 dark:hover:text-red-200 px-3.5 py-2 text-xs font-semibold transition-colors duration-200 cursor-pointer"
           >
             <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Sign Out</span>
