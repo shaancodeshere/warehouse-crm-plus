@@ -104,17 +104,13 @@ export function Sidebar({
         role="dialog"
         aria-modal="true"
         aria-label="Primary Warehouse Navigation Drawer"
-        className={`fixed left-3 top-3 bottom-3 z-[60] w-[235px] sm:w-[248px] max-w-[calc(100vw-24px)] rounded-[28px] overflow-hidden flex flex-col justify-between p-3 backdrop-blur-xl backdrop-saturate-150 transition-all text-[#1A171A] dark:text-[#F9FAFB] ${
+        className={`fixed left-3 top-3 bottom-3 z-[60] w-[235px] sm:w-[248px] max-w-[calc(100vw-24px)] rounded-[28px] overflow-hidden flex flex-col justify-between p-3 backdrop-blur-xl backdrop-saturate-150 transition-all text-[#1A171A] dark:text-gray-100 ${
           isDark
-            ? 'bg-white/[0.11] border border-white/25 shadow-[0_24px_60px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.32)]'
+            ? 'dark:bg-[#141318]/92 bg-[#141318]/92 border dark:border-white/15 border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.16)]'
             : 'bg-slate-900/12 border border-slate-900/15 shadow-[0_24px_60px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.75)]'
         }`}
       >
-        <div
-          className={`flex-1 overflow-y-auto panel-scroll -mx-1 px-1 ${
-            isDark ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]' : ''
-          }`}
-        >
+        <div className="flex-1 overflow-y-auto panel-scroll -mx-1 px-1">
           {/* Brand Header */}
           <div className="flex items-center justify-between gap-2 border-b border-black/10 dark:border-white/15 pb-2.5 mb-2.5">
             <div className="flex items-center gap-2 min-w-0">
@@ -122,10 +118,10 @@ export function Sidebar({
                 W+
               </div>
               <div className="min-w-0">
-                <div className="truncate font-display text-[13px] font-bold text-[#1A171A] dark:text-[#F9FAFB] tracking-tight">
+                <div className="truncate font-display text-[13px] font-bold text-[#1A171A] dark:text-gray-100 tracking-tight">
                   WarehouseCRM+
                 </div>
-                <div className="font-tabular text-[11px] leading-tight text-[#4B5563] dark:text-[#9CA3AF]">
+                <div className="font-tabular text-[11px] leading-tight text-[#4B5563] dark:text-gray-300">
                   Digital Twin · v1.0
                 </div>
               </div>
@@ -136,7 +132,7 @@ export function Sidebar({
               onClick={onClose}
               aria-label="Close navigation menu"
               autoFocus
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl glass-pill text-[#1A171A] dark:text-[#F9FAFB] hover:bg-white/75 dark:hover:bg-white/15 transition-colors cursor-pointer"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl glass-pill text-[#1A171A] hover:bg-white/75 dark:text-gray-100 dark:bg-white/[0.07] dark:hover:bg-white/[0.12] dark:border dark:border-white/10 transition-colors cursor-pointer"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -156,7 +152,7 @@ export function Sidebar({
                 className={`w-full flex items-center justify-between gap-2 rounded-2xl py-2 px-3 text-[13px] font-semibold transition-all cursor-pointer ${
                   activePage === 'dashboard'
                     ? 'bg-[#D9F93E] text-[#1A171A] font-bold shadow-xs'
-                    : 'glass-pill text-[#1A171A] dark:text-[#F9FAFB] hover:bg-white/70 dark:hover:bg-white/15'
+                    : 'glass-pill text-[#1A171A] hover:bg-white/70 dark:text-gray-100 dark:bg-white/[0.07] dark:hover:bg-white/[0.12] dark:border dark:border-white/10'
                 }`}
               >
                 <span className="flex items-center gap-2 min-w-0">
@@ -188,7 +184,7 @@ export function Sidebar({
                   className={`flex-1 min-w-0 flex items-center justify-between gap-2 rounded-2xl py-2 px-3 text-[13px] font-semibold transition-all cursor-pointer ${
                     activePage === 'floor_map'
                       ? 'bg-[#D9F93E] text-[#1A171A] font-bold shadow-xs'
-                      : 'glass-pill text-[#1A171A] dark:text-[#F9FAFB] hover:bg-white/70 dark:hover:bg-white/15'
+                      : 'glass-pill text-[#1A171A] hover:bg-white/70 dark:text-gray-100 dark:bg-white/[0.07] dark:hover:bg-white/[0.12] dark:border dark:border-white/10'
                   }`}
                 >
                   <span className="flex items-center gap-2 min-w-0">
@@ -204,7 +200,7 @@ export function Sidebar({
                       m === 'floor_map' ? null : 'floor_map'
                     )
                   }
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl glass-pill text-[#4B5563] hover:text-[#1A171A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB] cursor-pointer"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl glass-pill text-[#4B5563] hover:text-[#1A171A] dark:text-gray-200 dark:hover:text-gray-100 dark:bg-white/[0.07] dark:hover:bg-white/[0.12] dark:border dark:border-white/10 transition-colors cursor-pointer"
                 >
                   <ChevronDown
                     className={`h-4 w-4 transition-transform ${
@@ -227,7 +223,7 @@ export function Sidebar({
                     className={`w-full flex items-center gap-2 rounded-2xl py-1.5 px-2.5 text-xs leading-snug font-medium cursor-pointer transition-colors ${
                       activePage === 'floor_map' && floorViewMode === 'top'
                         ? 'bg-[#1A171A] text-[#D9F93E] font-semibold'
-                        : 'text-[#4B5563] hover:text-[#1A171A] hover:bg-white/45 dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB] dark:hover:bg-white/10'
+                        : 'text-[#4B5563] hover:text-[#1A171A] hover:bg-white/45 dark:text-gray-300 dark:hover:text-gray-100 dark:hover:bg-white/[0.12]'
                     }`}
                   >
                     <Warehouse className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -243,7 +239,7 @@ export function Sidebar({
                     className={`w-full flex items-center gap-2 rounded-2xl py-1.5 px-2.5 text-xs leading-snug font-medium cursor-pointer transition-colors ${
                       activePage === 'floor_map' && floorViewMode === 'side'
                         ? 'bg-[#1A171A] text-[#D9F93E] font-semibold'
-                        : 'text-[#4B5563] hover:text-[#1A171A] hover:bg-white/45 dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB] dark:hover:bg-white/10'
+                        : 'text-[#4B5563] hover:text-[#1A171A] hover:bg-white/45 dark:text-gray-300 dark:hover:text-gray-100 dark:hover:bg-white/[0.12]'
                     }`}
                   >
                     <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -269,7 +265,7 @@ export function Sidebar({
                   className={`flex-1 min-w-0 flex items-center justify-between gap-2 rounded-2xl py-2 px-3 text-[13px] font-semibold transition-all cursor-pointer ${
                     activePage === 'inbound_outbound'
                       ? 'bg-[#E879F9] text-[#1A171A] font-bold shadow-xs'
-                      : 'glass-pill text-[#1A171A] dark:text-[#F9FAFB] hover:bg-white/70 dark:hover:bg-white/15'
+                      : 'glass-pill text-[#1A171A] hover:bg-white/70 dark:text-gray-100 dark:bg-white/[0.07] dark:hover:bg-white/[0.12] dark:border dark:border-white/10'
                   }`}
                 >
                   <span className="flex items-center gap-2 min-w-0">
@@ -287,7 +283,7 @@ export function Sidebar({
                       m === 'inbound_outbound' ? null : 'inbound_outbound'
                     )
                   }
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl glass-pill text-[#4B5563] hover:text-[#1A171A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB] cursor-pointer"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl glass-pill text-[#4B5563] hover:text-[#1A171A] dark:text-gray-200 dark:hover:text-gray-100 dark:bg-white/[0.07] dark:hover:bg-white/[0.12] dark:border dark:border-white/10 transition-colors cursor-pointer"
                 >
                   <ChevronDown
                     className={`h-4 w-4 transition-transform ${
@@ -312,7 +308,7 @@ export function Sidebar({
                       activePage === 'inbound_outbound' &&
                       inboundOutboundTab === 'dock'
                         ? 'bg-[#1A171A] text-[#F0ABFC] font-semibold'
-                        : 'text-[#4B5563] hover:text-[#1A171A] hover:bg-white/45 dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB] dark:hover:bg-white/10'
+                        : 'text-[#4B5563] hover:text-[#1A171A] hover:bg-white/45 dark:text-gray-300 dark:hover:text-gray-100 dark:hover:bg-white/[0.12]'
                     }`}
                   >
                     <Columns2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -329,7 +325,7 @@ export function Sidebar({
                       activePage === 'inbound_outbound' &&
                       inboundOutboundTab === 'schedule'
                         ? 'bg-[#1A171A] text-[#F0ABFC] font-semibold'
-                        : 'text-[#4B5563] hover:text-[#1A171A] hover:bg-white/45 dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB] dark:hover:bg-white/10'
+                        : 'text-[#4B5563] hover:text-[#1A171A] hover:bg-white/45 dark:text-gray-300 dark:hover:text-gray-100 dark:hover:bg-white/[0.12]'
                     }`}
                   >
                     <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -351,7 +347,7 @@ export function Sidebar({
                 className={`w-full flex items-center gap-2 rounded-2xl py-2 px-3 text-[13px] font-semibold transition-all cursor-pointer ${
                   activePage === 'damaged_pieces'
                     ? 'bg-[#D9F93E] text-[#1A171A] font-bold shadow-xs'
-                    : 'glass-pill text-[#1A171A] dark:text-[#F9FAFB] hover:bg-white/70 dark:hover:bg-white/15'
+                    : 'glass-pill text-[#1A171A] hover:bg-white/70 dark:text-gray-100 dark:bg-white/[0.07] dark:hover:bg-white/[0.12] dark:border dark:border-white/10'
                 }`}
               >
                 <PackageX className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -361,12 +357,12 @@ export function Sidebar({
           </nav>
 
           {/* Segmented Floor Capacity Micro Bar */}
-          <div className="mt-2.5 mb-1.5 rounded-2xl glass-pill bg-white/45 dark:bg-white/[0.06] border border-white/60 dark:border-white/15 p-3 space-y-1.5">
+          <div className="mt-2.5 mb-1.5 rounded-2xl glass-pill bg-white/45 border border-white/60 dark:bg-white/[0.07] dark:border-white/10 p-3 space-y-1.5">
             <div className="flex items-center justify-between text-xs leading-snug">
-              <span className="text-[#4B5563] dark:text-[#9CA3AF] font-medium">
+              <span className="text-[#4B5563] dark:text-gray-300 font-medium">
                 Floor Load
               </span>
-              <span className="font-tabular font-bold text-[#1A171A] dark:text-[#F9FAFB]">
+              <span className="font-tabular font-bold text-[#1A171A] dark:text-gray-100">
                 {floorCoveragePct.toFixed(1)}%
               </span>
             </div>
@@ -378,24 +374,20 @@ export function Sidebar({
               darkTrack={isDark}
               label={`Floor space utilization ${floorCoveragePct.toFixed(1)}%`}
             />
-            <div className="text-[11px] leading-tight text-[#4B5563] dark:text-[#9CA3AF] font-tabular">
+            <div className="text-[11px] leading-tight text-[#4B5563] dark:text-gray-300 font-tabular">
               561 sq ft Stockable Blueprint
             </div>
           </div>
         </div>
 
         {/* Footer: Compact User Pill + Register Staff Icon Button + Light/Dark Switch + Sign Out */}
-        <div
-          className={`border-t border-black/10 dark:border-white/15 pt-2.5 mt-1.5 space-y-1.5 ${
-            isDark ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]' : ''
-          }`}
-        >
+        <div className="border-t border-black/10 dark:border-white/15 pt-2.5 mt-1.5 space-y-1.5">
           <div className="flex items-center gap-1.5 w-full">
             <div
               title={`${ROLE_LABELS[effectiveRole]} · ${displayedUser.email}`}
-              className="w-[70%] flex-1 min-w-0 flex items-center justify-between gap-2 rounded-2xl glass-pill bg-white/45 dark:bg-white/[0.06] border border-white/60 dark:border-white/15 py-2 px-3 text-[13px]"
+              className="w-[70%] flex-1 min-w-0 flex items-center justify-between gap-2 rounded-2xl glass-pill bg-white/45 border border-white/60 dark:bg-white/[0.07] dark:border-white/10 py-2 px-3 text-[13px]"
             >
-              <span className="truncate font-display font-bold text-[#1A171A] dark:text-[#F9FAFB]">
+              <span className="truncate font-display font-bold text-[#1A171A] dark:text-gray-100">
                 {displayedUser.name}
               </span>
               <span
@@ -413,7 +405,7 @@ export function Sidebar({
                   onOpenRegisterStaff();
                   onClose();
                 }}
-                className="w-[30%] shrink-0 inline-flex items-center justify-center rounded-2xl glass-pill bg-white/45 dark:bg-white/[0.06] border border-white/60 dark:border-white/15 py-2 px-3 text-[13px] text-[#1A171A] dark:text-[#F9FAFB] hover:bg-white/70 dark:hover:bg-white/15 transition-colors cursor-pointer"
+                className="w-[30%] shrink-0 inline-flex items-center justify-center rounded-2xl glass-pill bg-white/45 border border-white/60 hover:bg-white/70 dark:bg-white/[0.07] dark:hover:bg-white/[0.12] dark:border-white/10 py-2 px-3 text-[13px] text-[#1A171A] dark:text-gray-100 transition-colors cursor-pointer"
               >
                 <UserPlus
                   className="h-4 w-4 text-[#1A171A] dark:text-[#D9F93E]"
@@ -430,7 +422,7 @@ export function Sidebar({
             aria-checked={isDark}
             aria-label="Dark Mode"
             onClick={onToggleTheme}
-            className="w-full flex items-center justify-between rounded-2xl glass-pill py-2 px-3 text-[13px] font-semibold text-[#1A171A] dark:text-[#F9FAFB] hover:bg-white/70 dark:hover:bg-white/15 transition-colors cursor-pointer"
+            className="w-full flex items-center justify-between rounded-2xl glass-pill py-2 px-3 text-[13px] font-semibold text-[#1A171A] hover:bg-white/70 dark:text-gray-100 dark:bg-white/[0.07] dark:hover:bg-white/[0.12] dark:border dark:border-white/10 transition-colors cursor-pointer"
           >
             <span className="flex items-center gap-2">
               {isDark ? (
@@ -442,7 +434,7 @@ export function Sidebar({
             </span>
 
             <span className="inline-flex items-center gap-1.5">
-              <span className="text-xs leading-tight font-display font-bold tracking-wide text-[#4B5563] dark:text-[#9CA3AF]">
+              <span className="text-xs leading-tight font-display font-bold tracking-wide text-[#4B5563] dark:text-gray-300">
                 {isDark ? 'ON' : 'OFF'}
               </span>
               <span
@@ -463,7 +455,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={onSignOut}
-            className="w-full flex items-center gap-2 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-600 dark:bg-red-500/20 dark:border-red-500/35 dark:text-red-300 hover:bg-red-500/25 hover:border-red-500/45 hover:text-red-700 dark:hover:bg-red-500/35 dark:hover:border-red-400/50 dark:hover:text-red-200 py-2 px-3 text-[13px] font-semibold transition-colors duration-200 cursor-pointer"
+            className="w-full flex items-center gap-2 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-600 dark:bg-red-500/20 dark:border-red-500/40 dark:text-red-200 hover:bg-red-500/25 hover:border-red-500/45 hover:text-red-700 dark:hover:bg-red-500/35 dark:hover:border-red-400/55 dark:hover:text-red-100 py-2 px-3 text-[13px] font-semibold transition-colors duration-200 cursor-pointer"
           >
             <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Sign Out</span>

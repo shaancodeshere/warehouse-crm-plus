@@ -84,10 +84,10 @@ export function FloorMapSideView({
 
   return (
     <div className="relative space-y-5">
-      {/* Frosted Glassmorphic Floating Hover Card */}
+      {/* High-Contrast Hover Card */}
       {hoveredStack && !hideHoverTooltip && (
         <div
-          className="fixed bottom-20 left-1/2 -translate-x-1/2 lg:left-auto lg:right-8 lg:bottom-8 lg:translate-x-0 z-40 pointer-events-none rounded-[28px] glass-surface px-5 py-4 min-w-[270px] max-w-[calc(100vw-24px)]"
+          className="fixed bottom-20 left-1/2 -translate-x-1/2 lg:left-auto lg:right-8 lg:bottom-8 lg:translate-x-0 z-40 pointer-events-none rounded-[28px] bg-white/95 text-gray-900 border border-gray-200 shadow-xl backdrop-blur-md dark:bg-[#141318]/95 dark:text-gray-100 dark:border-white/15 px-5 py-4 min-w-[270px] max-w-[calc(100vw-24px)]"
           role="tooltip"
         >
           <div className="flex items-center justify-between gap-3">
@@ -100,7 +100,7 @@ export function FloorMapSideView({
                     : '#64748b',
                 }}
               />
-              <span className="font-display font-bold text-sm text-[#1A171A] dark:text-[#F9FAFB]">
+              <span className="font-display font-bold text-sm text-gray-900 dark:text-white">
                 {hoveredStack.id}
               </span>
             </div>
@@ -109,18 +109,18 @@ export function FloorMapSideView({
             </span>
           </div>
 
-          <p className="mt-1.5 text-xs font-semibold text-[#1A171A] dark:text-[#F9FAFB]">
+          <p className="mt-1.5 text-xs font-semibold text-gray-900 dark:text-white">
             {activeHoverSku?.displayName ?? hoveredStack.sku}{' '}
-            <span className="text-[#4B5563] dark:text-[#9CA3AF]">
+            <span className="text-gray-600 dark:text-gray-300">
               ({hoveredStack.sku})
             </span>
           </p>
 
-          <div className="mt-2 pt-2 border-t border-[#E5E7EB] dark:border-[#332F33] flex items-center justify-between text-xs font-tabular">
-            <span className="font-display font-bold text-[#1A171A] dark:text-[#D9F93E]">
+          <div className="mt-2 pt-2 border-t border-gray-200 dark:border-white/15 flex items-center justify-between text-xs font-tabular">
+            <span className="font-display font-bold text-gray-900 dark:text-[#D9F93E]">
               {hoveredStack.totalCases} cases · {activeHoverPieces.toLocaleString('en-IN')} pcs
             </span>
-            <span className="text-[#4B5563] dark:text-[#9CA3AF]">
+            <span className="text-gray-600 dark:text-gray-300">
               {hoveredStack.layers} high
             </span>
           </div>

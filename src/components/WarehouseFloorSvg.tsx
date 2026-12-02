@@ -281,7 +281,7 @@ export function WarehouseFloorSvg({
       className={
         maximised
           ? 'w-full h-full flex-1 min-h-0 flex flex-col gap-2'
-          : 'flex flex-col gap-2.5'
+          : 'w-full flex-1 flex flex-col gap-2.5'
       }
     >
       <div className="sr-only" aria-live="polite">
@@ -362,9 +362,9 @@ export function WarehouseFloorSvg({
 
       {/* To-Scale Reference Floor Map */}
       <div
-        className={`relative w-full rounded-2xl border border-[#E5E7EB] dark:border-[#332F33] bg-[#faf8f5] dark:bg-[#262326] shadow-xs overflow-hidden transition-colors ${
+        className={`relative w-full flex-1 min-h-0 flex flex-col rounded-2xl border border-[#E5E7EB] dark:border-[#332F33] bg-[#faf8f5] dark:bg-[#262326] shadow-xs overflow-hidden transition-colors ${
           maximised
-            ? 'h-full flex-1 min-h-0 flex flex-col p-1.5 sm:p-2'
+            ? 'h-full p-1.5 sm:p-2'
             : 'px-2 pt-3 pb-2 sm:px-4 sm:pt-4 sm:pb-3'
         }`}
       >
@@ -376,10 +376,10 @@ export function WarehouseFloorSvg({
         )}
 
         <div
-          className={`relative w-full touch-pan-x touch-pan-y bg-[#faf8f5] dark:border dark:border-[#332F33] ${
+          className={`relative w-full flex-1 min-h-0 touch-pan-x touch-pan-y bg-[#faf8f5] dark:border dark:border-[#332F33] ${
             maximised
-              ? 'h-full flex-1 min-h-0 overflow-hidden rounded-xl'
-              : 'overflow-x-auto rounded-2xl p-1'
+              ? 'h-full overflow-hidden rounded-xl'
+              : 'h-[54dvh] sm:h-[62dvh] lg:h-[68dvh] overflow-hidden rounded-2xl p-1'
           }`}
           onPointerLeave={() => {
             if (!isPinned) scheduleHideTooltip();
@@ -388,14 +388,10 @@ export function WarehouseFloorSvg({
           <svg
             ref={svgRef}
             viewBox={SVG_VIEWBOX}
-            preserveAspectRatio={maximised ? 'none' : 'xMidYMid meet'}
-            width={maximised ? '100%' : undefined}
-            height={maximised ? '100%' : undefined}
-            className={
-              maximised
-                ? 'w-full h-full block'
-                : 'block w-full min-w-[600px] md:min-w-0 max-h-[72dvh] h-auto'
-            }
+            preserveAspectRatio="none"
+            width="100%"
+            height="100%"
+            className="w-full h-full block"
             role="img"
             aria-label="To-scale warehouse floor map showing stockable zones A through E, non-stock blocks, and beverage pallet stacks"
           >
@@ -1074,7 +1070,7 @@ export function WarehouseFloorSvg({
                 setIsPinned(true);
               }}
               onClick={(e) => e.stopPropagation()}
-              className={`pointer-events-auto absolute z-20 hidden md:block w-72 -translate-x-1/2 rounded-[28px] glass-surface p-4 text-xs text-[#1A171A] dark:text-[#F9FAFB] select-none ${
+              className={`pointer-events-auto absolute z-20 hidden md:block w-72 -translate-x-1/2 rounded-[28px] bg-white/95 text-gray-900 border border-gray-200 shadow-xl backdrop-blur-md dark:bg-[#141318]/95 dark:text-gray-100 dark:border-white/15 p-4 text-xs select-none ${
                 isPinned
                   ? 'ring-2 ring-[#D9F93E]'
                   : ''
@@ -1084,13 +1080,13 @@ export function WarehouseFloorSvg({
                   : '-translate-y-[calc(100%+8px)]'
               }`}
             >
-              <div className="flex items-center justify-between gap-2 border-b border-white/30 dark:border-white/15 pb-2 mb-2.5">
+              <div className="flex items-center justify-between gap-2 border-b border-gray-200 dark:border-white/15 pb-2 mb-2.5">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="font-tabular font-bold text-[#1A171A] dark:text-[#F9FAFB]">
+                  <span className="font-tabular font-bold text-gray-900 dark:text-white">
                     {hovered.stack.id}
                   </span>
-                  <span className="text-[#4B5563] dark:text-[#9CA3AF]">·</span>
-                  <span className="font-display font-bold text-[#1A171A] dark:text-[#D9F93E] truncate">
+                  <span className="text-gray-400">·</span>
+                  <span className="font-display font-bold text-gray-900 dark:text-[#D9F93E] truncate">
                     {hovered.stack.sku}
                   </span>
                 </div>
@@ -1115,38 +1111,38 @@ export function WarehouseFloorSvg({
               </div>
 
               <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs">
-                <dt className="text-[#4B5563] dark:text-[#9CA3AF]">Total Cases:</dt>
-                <dd className="font-tabular font-bold text-right text-[#1A171A] dark:text-[#F9FAFB]">
+                <dt className="text-gray-600 dark:text-gray-300">Total Cases:</dt>
+                <dd className="font-tabular font-bold text-right text-gray-900 dark:text-white">
                   {hovered.stack.totalCases} cases
                 </dd>
 
-                <dt className="text-[#4B5563] dark:text-[#9CA3AF]">Layers:</dt>
-                <dd className="font-tabular text-right text-[#1A171A] dark:text-[#F9FAFB]">
+                <dt className="text-gray-600 dark:text-gray-300">Layers:</dt>
+                <dd className="font-tabular text-right text-gray-900 dark:text-white">
                   {hovered.stack.fullLayers} full
                   {hovered.stack.looseCases > 0 ? ` + ${hovered.stack.looseCases} loose` : ''}
                 </dd>
 
-                <dt className="text-[#4B5563] dark:text-[#9CA3AF]">Received:</dt>
-                <dd className="font-tabular text-right text-[#1A171A] dark:text-[#F9FAFB]">
+                <dt className="text-gray-600 dark:text-gray-300">Received:</dt>
+                <dd className="font-tabular text-right text-gray-900 dark:text-white">
                   {formatPlainDate(hovered.stack.receivedDate)}
                 </dd>
 
-                <dt className="text-[#4B5563] dark:text-[#9CA3AF]">Mfg Date:</dt>
-                <dd className="font-tabular text-right text-[#1A171A] dark:text-[#F9FAFB]">
+                <dt className="text-gray-600 dark:text-gray-300">Mfg Date:</dt>
+                <dd className="font-tabular text-right text-gray-900 dark:text-white">
                   {formatPlainDate(hovered.stack.mfgDate)}
                 </dd>
 
-                <dt className="text-[#4B5563] dark:text-[#9CA3AF]">Expiry Date:</dt>
+                <dt className="text-gray-600 dark:text-gray-300">Expiry Date:</dt>
                 <dd className="font-tabular text-right font-semibold text-amber-700 dark:text-amber-300">
                   {formatPlainDate(hovered.stack.expiryDate)}
                 </dd>
               </dl>
 
-              <div className="mt-2.5 border-t border-white/30 dark:border-white/15 pt-1.5 text-xs text-[#4B5563] dark:text-[#9CA3AF] flex items-center justify-between gap-2">
+              <div className="mt-2.5 border-t border-gray-200 dark:border-white/15 pt-1.5 text-xs text-gray-600 dark:text-gray-300 flex items-center justify-between gap-2">
                 <span>
                   Zone {hovered.stack.zoneId ?? '?'} · ({hovered.stack.xIn}&quot;, {hovered.stack.yIn}&quot;)
                 </span>
-                <span className="inline-flex items-center gap-0.5 font-semibold text-[#1A171A] dark:text-[#D9F93E]">
+                <span className="inline-flex items-center gap-0.5 font-semibold text-gray-900 dark:text-[#D9F93E]">
                   <LocateFixed className="h-3 w-3" aria-hidden="true" />
                   {isPinned ? 'Click out to unpin' : 'Dbl-click to pin'}
                 </span>
