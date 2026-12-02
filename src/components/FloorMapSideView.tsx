@@ -23,6 +23,7 @@ interface FloorMapSideViewProps {
   onHoverStack: (stack: StackComputed | null) => void;
   onSelectStack: (stackId: string) => void;
   onAddStackInZone: () => void;
+  hideHoverTooltip?: boolean;
 }
 
 const STANDARD_MAX_HEIGHT_LAYERS = 8;
@@ -37,6 +38,7 @@ export function FloorMapSideView({
   onHoverStack,
   onSelectStack,
   onAddStackInZone,
+  hideHoverTooltip = false,
 }: FloorMapSideViewProps) {
   const [hoveredStack, setHoveredStack] = useState<StackComputed | null>(null);
 
@@ -83,7 +85,7 @@ export function FloorMapSideView({
   return (
     <div className="relative space-y-5">
       {/* Frosted Glassmorphic Floating Hover Card */}
-      {hoveredStack && (
+      {hoveredStack && !hideHoverTooltip && (
         <div
           className="fixed bottom-20 left-1/2 -translate-x-1/2 lg:left-auto lg:right-8 lg:bottom-8 lg:translate-x-0 z-40 pointer-events-none rounded-[28px] glass-surface px-5 py-4 min-w-[270px] max-w-[calc(100vw-24px)]"
           role="tooltip"

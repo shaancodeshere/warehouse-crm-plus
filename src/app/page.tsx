@@ -9,6 +9,10 @@ import {
   Layers,
   LayoutGrid,
   MapPin,
+  Maximize2,
+  Minimize2,
+  Plus,
+  RotateCcw,
 } from 'lucide-react';
 import { AddStackPanel } from '@/components/AddStackPanel';
 import { ApprovalQueuePanel } from '@/components/ApprovalQueuePanel';
@@ -196,6 +200,20 @@ export default function WarehousePlatformPage() {
   const [inboundOutboundTab, setInboundOutboundTab] =
     useState<InboundOutboundTab>('dock');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isFloorMapMaximised, setIsFloorMapMaximised] = useState(false);
+  const [showMaxFilters, setShowMaxFilters] = useState(false);
+
+  useEffect(() => {
+    if (!isFloorMapMaximised) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFloorMapMaximised(false);
+        setShowMaxFilters(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isFloorMapMaximised]);
 
   // Live Firestore Data
   const [stacks, setStacks] = useState<WarehouseStack[]>([]);
@@ -475,7 +493,8 @@ export default function WarehousePlatformPage() {
 
   const effectiveInspectorStackId =
     selectedStackId ??
-    (resolvedPage === 'floor_map' && floorViewMode === 'side'
+    (resolvedPage === 'floor_map' &&
+    (floorViewMode === 'side' || isFloorMapMaximised)
       ? sideHoverStackId
       : null);
 
@@ -1109,8 +1128,6 @@ export default function WarehousePlatformPage() {
           onBrandFilterChange={setBrandFilter}
           matchingCount={matchedStackIds?.size ?? summary.totalStacks}
           matchingMoveFirstId={matchingMoveFirstId}
-          isAddingOrMoving={ghost !== null}
-          onAddStackClick={() => handleStartAddStack()}
           onOpenApprovalsClick={() => {
             if (effectiveRole !== 'senior_manager') return;
             setShowApprovalDrawer((v) => !v);
@@ -1425,46 +1442,405 @@ export default function WarehousePlatformPage() {
                 )}
 
                 {!showFloorMapSideInspector && (
-                  <aside
-                    aria-label="Floor Inspector Placeholder"
-                    className="hidden xl:flex flex-col gap-3 rounded-[28px] glass-surface p-5 text-xs text-[#4B5563] dark:text-[#9CA3AF] xl:sticky xl:top-[152px]"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#D9F93E] text-[#1A171A]">
-                        <MapPin className="h-4 w-4" />
-                      </span>
-                      <h2 className="font-display text-sm font-bold text-[#1A171A] dark:text-[#F9FAFB]">
-                        Stack &amp; Tier Sheet
-                      </h2>
+                  <div className="flex flex-col gap-3 xl:sticky xl:top-[152px]">
+                    <aside
+                      aria-label="Floor Inspector Placeholder"
+                      className="hidden xl:flex flex-col gap-3 rounded-[28px] glass-surface p-5 text-xs text-[#4B5563] dark:text-[#9CA3AF]"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#D9F93E] text-[#1A171A]">
+                          <MapPin className="h-4 w-4" />
+                        </span>
+                        <h2 className="font-display text-sm font-bold text-[#1A171A] dark:text-[#F9FAFB]">
+                          Stack &amp; Tier Sheet
+                        </h2>
+                      </div>
+                      <p className="leading-relaxed text-[#4B5563] dark:text-[#9CA3AF]">
+                        Click any stack in Top View (or hover/click a bay in Side View) to inspect
+                        layer-by-layer bottle counts, adjust dimensions, dispatch FIFO stock, or
+                        drag-and-drop position.
+                      </p>
+                      <div className="rounded-2xl glass-pill p-3.5 space-y-2 text-xs font-tabular">
+                        <div className="flex justify-between">
+                          <span>Total Floor Area:</span>
+                          <strong className="font-display text-[#1A171A] dark:text-[#F9FAFB]">
+                            {TOTAL_STOCKABLE_SQ_FT} sq ft
+                          </strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Active Coverage:</span>
+                          <strong className="font-display text-[#1A171A] dark:text-[#F9FAFB]">
+                            {summary.coveragePct.toFixed(1)}% ({summary.occupiedSqFt.toFixed(1)} sq ft)
+                          </strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Pending Approvals:</span>
+                          <strong className="font-display text-amber-700 dark:text-amber-400">
+                            {pendingApprovalCount}
+                          </strong>
+                        </div>
+                      </div>
+                    </aside>
+
+                    {/* Two-Button Action Bar beneath Stack & Tier Sheet */}
+                    <div className="grid grid-cols-2 gap-2.5 w-full">
+                      <button
+                        type="button"
+                        onClick={() => setIsFloorMapMaximised((v) => !v)}
+                        aria-pressed={isFloorMapMaximised}
+                        className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-2xl glass-pill px-4 py-2 text-xs font-display font-bold text-[#1A171A] dark:text-[#F9FAFB] hover:bg-white/75 dark:hover:bg-white/15 transition-all cursor-pointer"
+                      >
+                        <Maximize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>{isFloorMapMaximised ? 'Exit Maximise' : 'Maximise'}</span>
+                      </button>
+
+                      {canModifyFloor ? (
+                        <button
+                          type="button"
+                          onClick={() => handleStartAddStack()}
+                          className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2 text-xs font-display font-bold transition-all cursor-pointer ${
+                            ghost !== null
+                              ? 'bg-[#1A171A] text-[#D9F93E] ring-2 ring-[#D9F93E] dark:bg-[#262326]'
+                              : 'bg-[#D9F93E] text-[#1A171A] hover:brightness-95 shadow-xs'
+                          }`}
+                        >
+                          <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>Add Stack</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled
+                          title="Switch to Floor Manager or Senior Manager to add stacks"
+                          className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-2xl glass-pill px-4 py-2 text-xs font-display font-bold text-[#4B5563] dark:text-[#9CA3AF] opacity-50 cursor-not-allowed"
+                        >
+                          <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>Add Stack</span>
+                        </button>
+                      )}
                     </div>
-                    <p className="leading-relaxed text-[#4B5563] dark:text-[#9CA3AF]">
-                      Click any stack in Top View (or hover/click a bay in Side View) to inspect
-                      layer-by-layer bottle counts, adjust dimensions, dispatch FIFO stock, or
-                      drag-and-drop position.
-                    </p>
-                    <div className="rounded-2xl glass-pill p-3.5 space-y-2 text-xs font-tabular">
-                      <div className="flex justify-between">
-                        <span>Total Floor Area:</span>
-                        <strong className="font-display text-[#1A171A] dark:text-[#F9FAFB]">
-                          {TOTAL_STOCKABLE_SQ_FT} sq ft
-                        </strong>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Active Coverage:</span>
-                        <strong className="font-display text-[#1A171A] dark:text-[#F9FAFB]">
-                          {summary.coveragePct.toFixed(1)}% ({summary.occupiedSqFt.toFixed(1)} sq ft)
-                        </strong>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Pending Approvals:</span>
-                        <strong className="font-display text-amber-700 dark:text-amber-400">
-                          {pendingApprovalCount}
-                        </strong>
-                      </div>
-                    </div>
-                  </aside>
+                  </div>
                 )}
               </div>
+
+              {/* True Full-Viewport Floor Map Mode: Stretched Floor Map + Dedicated Right Inspector & Glass Action Bar */}
+              {isFloorMapMaximised && (
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Maximised Floor Map View"
+                  className="fixed inset-0 z-50 bg-[#F3F4F6] dark:bg-[#1A171A] flex flex-col overflow-y-auto lg:overflow-hidden"
+                >
+                  {/* Two-Column Full-Viewport Workspace: Stretched Floor Map + Dedicated Right Inspector */}
+                  <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 sm:gap-4 p-2.5 sm:p-4 items-stretch">
+                    {/* Left Column: Full-Width/Full-Height Floor Map Canvas */}
+                    <div className="flex-1 min-w-0 min-h-0 w-full h-full flex flex-col justify-start items-stretch">
+                      <div className="w-full h-full flex-1 min-h-0 flex flex-col">
+                        {floorViewMode === 'top' ? (
+                          <WarehouseFloorSvg
+                            maximised={true}
+                            hideCaption={true}
+                            hideHoverTooltip={true}
+                            onHoverStack={(st) => setSideHoverStackId(st?.id ?? null)}
+                            stacks={computedStacks}
+                            selectedStackId={selectedStackId ?? highlightedStackId}
+                            matchedStackIds={matchedStackIds}
+                            canModifyFloor={canModifyFloor}
+                            ghost={canModifyFloor ? ghost : null}
+                            ghostValidation={canModifyFloor ? ghostValidation : null}
+                            resizePreview={resizePreview}
+                            onSelectStack={(id) => {
+                              if (ghost) return;
+                              setHighlightedStackId(null);
+                              setShowApprovalDrawer(false);
+                              setResizeDraft(null);
+                              setSelectedStackId((curr) => (curr === id ? null : id));
+                            }}
+                            onDoubleClickStack={(id) => {
+                              setResizeDraft(null);
+                              handleStartMoveStack(id);
+                            }}
+                            onMoveGhost={handleMoveGhost}
+                            onRotateGhost={handleRotateGhost}
+                            onResuggestGhost={handleResuggestGhost}
+                            onConfirmGhost={handleConfirmGhost}
+                            onCancelGhost={() => setGhost(null)}
+                          />
+                        ) : (
+                          <FloorMapSideView
+                            hideHoverTooltip={true}
+                            stacks={computedStacks}
+                            selectedStackId={selectedStackId ?? highlightedStackId}
+                            zoneFilter={zoneFilter}
+                            brandFilter={brandFilter}
+                            searchQuery={searchQuery}
+                            canModifyFloor={canModifyFloor}
+                            onHoverStack={(st) => setSideHoverStackId(st?.id ?? null)}
+                            onSelectStack={(id) => {
+                              setHighlightedStackId(null);
+                              setShowApprovalDrawer(false);
+                              setResizeDraft(null);
+                              setSelectedStackId((curr) => (curr === id ? null : id));
+                            }}
+                            onAddStackInZone={() => handleStartAddStack()}
+                          />
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Right Column: Locked-Height Inspector Panel + Bottom-Pinned Glass Action Grid */}
+                    <div className="w-full lg:w-[340px] xl:w-[380px] shrink-0 h-full min-h-0 flex flex-col gap-3">
+                      {/* Locked Upper Inspector Slot (flex-1 min-h-0 overflow-y-auto) */}
+                      <div className="flex-1 min-h-0 overflow-y-auto panel-scroll flex flex-col [&>aside]:static [&>aside]:h-full [&>aside]:max-h-full">
+                        {canModifyFloor &&
+                        ghost &&
+                        ghost.mode === 'add' &&
+                        ghostValidation ? (
+                          <AddStackPanel
+                            ghost={ghost}
+                            validation={ghostValidation}
+                            onUpdateGhost={handleUpdateGhost}
+                            onRotate={handleRotateGhost}
+                            onResuggest={handleResuggestGhost}
+                            onConfirm={handleConfirmGhost}
+                            onCancel={() => setGhost(null)}
+                          />
+                        ) : selectedStack && !ghost ? (
+                          <StackInspectorPanel
+                            key={`max-${selectedStack.id}-${selectedStack.casesAcross}-${selectedStack.casesDeep}-${selectedStack.layers}-${selectedStack.totalCases}-${selectedStack.status ?? 'approved'}-${canModifyFloor}`}
+                            stack={selectedStack}
+                            moveFirstForSku={moveFirstForSelectedSku}
+                            canModifyFloor={canModifyFloor}
+                            draftDimensions={
+                              resizeDraft?.stackId === selectedStack.id
+                                ? {
+                                    casesAcross: resizeDraft.casesAcross,
+                                    casesDeep: resizeDraft.casesDeep,
+                                    layers: resizeDraft.layers,
+                                  }
+                                : null
+                            }
+                            resizePreview={resizePreview}
+                            onDraftDimensionsChange={(next) => {
+                              if (!next) {
+                                setResizeDraft(null);
+                              } else {
+                                setResizeDraft({
+                                  stackId: selectedStack.id,
+                                  casesAcross: next.casesAcross,
+                                  casesDeep: next.casesDeep,
+                                  layers: next.layers,
+                                });
+                              }
+                            }}
+                            onClose={() => {
+                              setResizeDraft(null);
+                              setSelectedStackId(null);
+                              setSideHoverStackId(null);
+                            }}
+                            onDispatchCases={handleDispatchCases}
+                            onResizeStack={handleResizeStack}
+                            onStartMove={(id) => {
+                              setResizeDraft(null);
+                              setFloorViewMode('top');
+                              handleStartMoveStack(id);
+                            }}
+                            onDeleteStack={(id) => {
+                              setResizeDraft(null);
+                              handleDeleteStack(id);
+                            }}
+                            onJumpToStack={(id) => {
+                              setResizeDraft(null);
+                              setSelectedStackId(id);
+                            }}
+                          />
+                        ) : (
+                          <aside
+                            aria-label="Maximised Floor Inspector Summary"
+                            className="h-full flex flex-col gap-3 rounded-[28px] glass-surface p-5 text-xs text-[#4B5563] dark:text-[#9CA3AF] overflow-y-auto panel-scroll"
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#D9F93E] text-[#1A171A]">
+                                <MapPin className="h-4 w-4" aria-hidden="true" />
+                              </span>
+                              <h2 className="font-display text-sm font-bold text-[#1A171A] dark:text-[#F9FAFB]">
+                                Stack &amp; Tier Sheet
+                              </h2>
+                            </div>
+                            <p className="leading-relaxed text-[#4B5563] dark:text-[#9CA3AF]">
+                              Hover over or click any stack on the floor map to inspect layer-by-layer
+                              bottle counts, adjust dimensions, dispatch FIFO stock, or drag-and-drop
+                              position.
+                            </p>
+                            <div className="rounded-2xl glass-pill p-3.5 space-y-2 text-xs font-tabular">
+                              <div className="flex justify-between">
+                                <span>Total Floor Area:</span>
+                                <strong className="font-display text-[#1A171A] dark:text-[#F9FAFB]">
+                                  {TOTAL_STOCKABLE_SQ_FT} sq ft
+                                </strong>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Total Floor Stock:</span>
+                                <strong className="font-display text-[#1A171A] dark:text-[#F9FAFB]">
+                                  {summary.totalCases.toLocaleString()} cases · {summary.totalStacks} piles
+                                </strong>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Active Coverage:</span>
+                                <strong className="font-display text-[#1A171A] dark:text-[#F9FAFB]">
+                                  {summary.coveragePct.toFixed(1)}% ({summary.occupiedSqFt.toFixed(1)} sq ft)
+                                </strong>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Pending Approvals:</span>
+                                <strong className="font-display text-amber-700 dark:text-amber-400">
+                                  {pendingApprovalCount}
+                                </strong>
+                              </div>
+                            </div>
+                          </aside>
+                        )}
+                      </div>
+
+                      {/* Pinned Bottom Action Section: Optional Filters Strip + 4-Button Glass Grid */}
+                      <div className="shrink-0 pt-3 border-t border-black/10 dark:border-white/15 space-y-2.5">
+                        {/* Compact Zone & Brand Filter Strip (expands above the pinned buttons) */}
+                        {showMaxFilters && (
+                          <div
+                            className={`rounded-[24px] p-3 space-y-2.5 backdrop-blur-xl backdrop-saturate-150 ${
+                              theme === 'dark'
+                                ? 'bg-white/[0.11] border border-white/25 shadow-[0_18px_45px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.28)] text-[#F9FAFB]'
+                                : 'bg-slate-900/12 border border-slate-900/15 shadow-[0_18px_45px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.75)] text-[#1A171A]'
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center gap-1">
+                              <span className="text-[11px] font-display font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#9CA3AF] mr-1">
+                                Zone:
+                              </span>
+                              {(['All', ...STOCKABLE_ZONES.map((z) => z.id)] as const).map(
+                                (zId) => (
+                                  <button
+                                    key={zId}
+                                    type="button"
+                                    onClick={() => setZoneFilter(zId)}
+                                    className={`min-h-[32px] rounded-xl px-2.5 py-1 text-xs font-display font-bold transition-colors cursor-pointer ${
+                                      zoneFilter === zId
+                                        ? 'bg-[#D9F93E] text-[#1A171A]'
+                                        : 'glass-pill text-[#1A171A] dark:text-[#F9FAFB] hover:bg-white/70 dark:hover:bg-white/15'
+                                    }`}
+                                  >
+                                    {zId === 'All' ? 'All' : `Z${zId}`}
+                                  </button>
+                                )
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1">
+                              <span className="text-[11px] font-display font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#9CA3AF] mr-1">
+                                Brand:
+                              </span>
+                              {(['All', ...BRANDS] as const).map((brand) => (
+                                <button
+                                  key={brand}
+                                  type="button"
+                                  onClick={() => setBrandFilter(brand)}
+                                  className={`min-h-[32px] rounded-xl px-2.5 py-1 text-xs font-display font-semibold transition-colors cursor-pointer ${
+                                    brandFilter === brand
+                                      ? 'bg-[#D9F93E] text-[#1A171A] font-bold'
+                                      : 'glass-pill text-[#1A171A] dark:text-[#F9FAFB] hover:bg-white/70 dark:hover:bg-white/15'
+                                  }`}
+                                >
+                                  {brand}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        <div
+                          className={`grid grid-cols-2 gap-1.5 rounded-[28px] p-2 backdrop-blur-xl backdrop-saturate-150 transition-all ${
+                            theme === 'dark'
+                              ? 'bg-white/[0.11] border border-white/25 shadow-[0_24px_60px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.32)] text-[#F9FAFB] drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)]'
+                              : 'bg-slate-900/12 border border-slate-900/15 shadow-[0_24px_60px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.75)] text-[#1A171A]'
+                          }`}
+                        >
+                          {/* 1. Add Stack */}
+                          {canModifyFloor ? (
+                            <button
+                              type="button"
+                              onClick={() => handleStartAddStack()}
+                              className={`min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-display font-bold transition-all cursor-pointer ${
+                                ghost !== null
+                                  ? 'bg-[#1A171A] text-[#D9F93E] ring-2 ring-[#D9F93E]'
+                                  : 'bg-[#D9F93E] text-[#1A171A] hover:brightness-95 shadow-xs'
+                              }`}
+                            >
+                              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                              <span>Add Stack</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled
+                              title="Switch to Floor Manager or Senior Manager to add stacks"
+                              className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-2xl glass-pill px-3 py-2 text-xs font-display font-bold opacity-50 cursor-not-allowed"
+                            >
+                              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                              <span>Add Stack</span>
+                            </button>
+                          )}
+
+                          {/* 2. Filters */}
+                          <button
+                            type="button"
+                            aria-expanded={showMaxFilters}
+                            onClick={() => setShowMaxFilters((v) => !v)}
+                            className={`min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-display font-bold transition-colors cursor-pointer ${
+                              showMaxFilters || zoneFilter !== 'All' || brandFilter !== 'All'
+                                ? 'bg-[#1A171A] text-[#D9F93E] border border-[#D9F93E]/60'
+                                : 'glass-pill bg-white/45 dark:bg-white/[0.06] border border-white/60 dark:border-white/15 text-[#1A171A] dark:text-[#F9FAFB] hover:bg-white/75 dark:hover:bg-white/15'
+                            }`}
+                          >
+                            <Filter className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span>Filters</span>
+                          </button>
+
+                          {/* 3. Reset View */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setZoneFilter('All');
+                              setBrandFilter('All');
+                              setSearchQuery('');
+                              setSelectedStackId(null);
+                              setSideHoverStackId(null);
+                              setHighlightedStackId(null);
+                              setResizeDraft(null);
+                            }}
+                            className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-2xl glass-pill bg-white/45 dark:bg-white/[0.06] border border-white/60 dark:border-white/15 px-3 py-2 text-xs font-display font-bold text-[#1A171A] dark:text-[#F9FAFB] hover:bg-white/75 dark:hover:bg-white/15 transition-colors cursor-pointer"
+                          >
+                            <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span>Reset View</span>
+                          </button>
+
+                          {/* 4. Minimise */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsFloorMapMaximised(false);
+                              setShowMaxFilters(false);
+                            }}
+                            className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#1A171A] text-[#D9F93E] border border-white/15 px-3 py-2 text-xs font-display font-bold hover:brightness-110 transition cursor-pointer"
+                          >
+                            <Minimize2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span>Minimise</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </>
           )}
 

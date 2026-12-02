@@ -8,7 +8,6 @@ import {
   Download,
   KeyRound,
   Menu,
-  Plus,
   RotateCcw,
   Search,
   UserCheck,
@@ -39,8 +38,6 @@ interface TopBarProps {
   onBrandFilterChange: (brand: BrandName | 'All') => void;
   matchingCount: number;
   matchingMoveFirstId: string | null;
-  isAddingOrMoving: boolean;
-  onAddStackClick: () => void;
   onOpenApprovalsClick: () => void;
   onExportJson: () => void;
   onResetDemo: () => void;
@@ -95,8 +92,6 @@ export function TopBar({
   onBrandFilterChange,
   matchingCount,
   matchingMoveFirstId,
-  isAddingOrMoving,
-  onAddStackClick,
   onOpenApprovalsClick,
   onResetDemo,
   lastUpdatedAt,
@@ -105,8 +100,6 @@ export function TopBar({
   pendingApprovalCount,
 }: TopBarProps) {
   const hasFilter = searchQuery.trim().length > 0 || brandFilter !== 'All';
-  const canModifyFloor =
-    effectiveRole === 'floor_manager' || effectiveRole === 'senior_manager';
   const canOpenApprovals = effectiveRole === 'senior_manager';
   const canResetDemo =
     actualUser.role === 'senior_manager' && !impersonatedStaff;
@@ -197,21 +190,6 @@ export function TopBar({
               <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Easy Switch</span>
             </button>
-
-            {canModifyFloor && activePage === 'floor_map' && (
-              <button
-                type="button"
-                onClick={onAddStackClick}
-                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl px-4 py-1.5 text-xs font-bold transition-all cursor-pointer ${
-                  isAddingOrMoving
-                    ? 'bg-[#1A171A] text-[#D9F93E] ring-2 ring-[#D9F93E] dark:bg-[#262326]'
-                    : 'bg-[#D9F93E] text-[#1A171A] hover:brightness-95 shadow-xs'
-                }`}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>+ Add Stack</span>
-              </button>
-            )}
 
             <span
               title="Export card coming soon"

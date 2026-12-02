@@ -47,6 +47,10 @@ interface WarehouseFloorSvgProps {
   onResuggestGhost: () => void;
   onConfirmGhost: () => void;
   onCancelGhost: () => void;
+  onHoverStack?: (stack: StackComputed | null) => void;
+  hideCaption?: boolean;
+  hideHoverTooltip?: boolean;
+  maximised?: boolean;
 }
 
 interface HoveredTooltipState {
@@ -86,6 +90,10 @@ export function WarehouseFloorSvg({
   onResuggestGhost,
   onConfirmGhost,
   onCancelGhost,
+  onHoverStack,
+  hideCaption = false,
+  hideHoverTooltip = false,
+  maximised = false,
 }: WarehouseFloorSvgProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
@@ -108,9 +116,10 @@ export function WarehouseFloorSvg({
     clearHideTimer();
     hideTimerRef.current = window.setTimeout(() => {
       setHovered(null);
+      onHoverStack?.(null);
       hideTimerRef.current = null;
     }, 150);
-  }, [isPinned, clearHideTimer]);
+  }, [isPinned, clearHideTimer, onHoverStack]);
 
   // Unpin and close tooltip when clicking empty space outside the pinned tooltip card
   useEffect(() => {
@@ -254,6 +263,8 @@ export function WarehouseFloorSvg({
   };
 
   const showStackTooltip = (stack: StackComputed) => {
+    onHoverStack?.(stack);
+    if (hideHoverTooltip || maximised) return;
     const centerX = stack.xIn + stack.widthIn / 2;
     const topY = stack.yIn;
     const leftPct = ((centerX - VIEWBOX_MIN_X) / VIEWBOX_W) * 100;
@@ -266,7 +277,13 @@ export function WarehouseFloorSvg({
   };
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div
+      className={
+        maximised
+          ? 'w-full h-full flex-1 min-h-0 flex flex-col gap-2'
+          : 'flex flex-col gap-2.5'
+      }
+    >
       <div className="sr-only" aria-live="polite">
         {liveAnnouncement}
       </div>
@@ -344,14 +361,26 @@ export function WarehouseFloorSvg({
       )}
 
       {/* To-Scale Reference Floor Map */}
-      <div className="relative rounded-2xl border border-[#E5E7EB] dark:border-[#332F33] bg-[#faf8f5] dark:bg-[#262326] px-2 pt-3 pb-2 sm:px-4 sm:pt-4 sm:pb-3 shadow-xs overflow-hidden transition-colors">
-        <p className="mb-2 text-center font-display text-xs sm:text-sm font-medium text-stone-800 dark:text-[#F9FAFB] tracking-tight">
-          Warehouse floor map: top view, to scale (1 ft = 12 units), demo stock of{' '}
-          {totalCases.toLocaleString()} cases in {stacks.length} piles
-        </p>
+      <div
+        className={`relative w-full rounded-2xl border border-[#E5E7EB] dark:border-[#332F33] bg-[#faf8f5] dark:bg-[#262326] shadow-xs overflow-hidden transition-colors ${
+          maximised
+            ? 'h-full flex-1 min-h-0 flex flex-col p-1.5 sm:p-2'
+            : 'px-2 pt-3 pb-2 sm:px-4 sm:pt-4 sm:pb-3'
+        }`}
+      >
+        {!hideCaption && !maximised && (
+          <p className="mb-2 text-center font-display text-xs sm:text-sm font-medium text-stone-800 dark:text-[#F9FAFB] tracking-tight">
+            Warehouse floor map: top view, to scale (1 ft = 12 units), demo stock of{' '}
+            {totalCases.toLocaleString()} cases in {stacks.length} piles
+          </p>
+        )}
 
         <div
-          className="relative w-full overflow-x-auto touch-pan-x touch-pan-y rounded-2xl bg-[#faf8f5] p-1 dark:border dark:border-[#332F33]"
+          className={`relative w-full touch-pan-x touch-pan-y bg-[#faf8f5] dark:border dark:border-[#332F33] ${
+            maximised
+              ? 'h-full flex-1 min-h-0 overflow-hidden rounded-xl'
+              : 'overflow-x-auto rounded-2xl p-1'
+          }`}
           onPointerLeave={() => {
             if (!isPinned) scheduleHideTooltip();
           }}
@@ -359,8 +388,14 @@ export function WarehouseFloorSvg({
           <svg
             ref={svgRef}
             viewBox={SVG_VIEWBOX}
-            preserveAspectRatio="xMidYMid meet"
-            className="block w-full min-w-[600px] md:min-w-0 max-h-[72dvh] h-auto"
+            preserveAspectRatio={maximised ? 'none' : 'xMidYMid meet'}
+            width={maximised ? '100%' : undefined}
+            height={maximised ? '100%' : undefined}
+            className={
+              maximised
+                ? 'w-full h-full block'
+                : 'block w-full min-w-[600px] md:min-w-0 max-h-[72dvh] h-auto'
+            }
             role="img"
             aria-label="To-scale warehouse floor map showing stockable zones A through E, non-stock blocks, and beverage pallet stacks"
           >
@@ -1021,7 +1056,7 @@ export function WarehouseFloorSvg({
           </svg>
 
           {/* Desktop Hover / Focus Tooltip (150ms hover bridge + double-click to pin) */}
-          {hovered && !ghost && (
+          {hovered && !ghost && !hideHoverTooltip && !maximised && (
             <div
               ref={tooltipRef}
               role="tooltip"
