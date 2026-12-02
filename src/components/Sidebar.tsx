@@ -104,7 +104,7 @@ export function Sidebar({
         role="dialog"
         aria-modal="true"
         aria-label="Primary Warehouse Navigation Drawer"
-        className={`fixed left-4 top-4 bottom-4 z-[60] w-72 max-w-[calc(100vw-32px)] rounded-[28px] overflow-hidden flex flex-col justify-between p-4 backdrop-blur-xl backdrop-saturate-150 transition-all text-[#1A171A] dark:text-[#F9FAFB] ${
+        className={`fixed left-3 top-3 bottom-3 sm:left-4 sm:top-4 sm:bottom-4 z-[60] w-72 max-w-[calc(100vw-24px)] sm:max-w-[calc(100vw-32px)] rounded-[28px] overflow-hidden flex flex-col justify-between p-3.5 sm:p-4 backdrop-blur-xl backdrop-saturate-150 transition-all text-[#1A171A] dark:text-[#F9FAFB] ${
           isDark
             ? 'bg-white/[0.11] border border-white/25 shadow-[0_24px_60px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.32)]'
             : 'bg-slate-900/12 border border-slate-900/15 shadow-[0_24px_60px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.75)]'

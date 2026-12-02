@@ -98,7 +98,6 @@ export function TopBar({
   isAddingOrMoving,
   onAddStackClick,
   onOpenApprovalsClick,
-  onExportJson,
   onResetDemo,
   lastUpdatedAt,
   lastAuthorisedAt,
@@ -214,15 +213,20 @@ export function TopBar({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={onExportJson}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#E5E7EB] bg-white text-[#1A171A] hover:bg-[#F3F4F6] dark:border-[#332F33] dark:bg-[#262326] dark:text-[#F9FAFB] dark:hover:bg-white/10 px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
-              title="Download JSON inventory backup"
+            <span
+              title="Export card coming soon"
+              className="inline-flex cursor-not-allowed"
             >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden xl:inline">Export JSON</span>
-            </button>
+              <button
+                type="button"
+                disabled={true}
+                aria-disabled="true"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#E5E7EB] bg-white text-[#1A171A] dark:border-[#332F33] dark:bg-[#262326] dark:text-[#F9FAFB] px-3 py-1.5 text-xs font-semibold opacity-50 cursor-not-allowed pointer-events-none"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden xl:inline">Export JSON</span>
+              </button>
+            </span>
 
             {canResetDemo && (
               <button
